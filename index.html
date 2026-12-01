@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IKEA Package Sorter — Order 235112486</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- HTML5 QRCode & Barcode Scanner Library -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            ikeaBlue: '#0058A3',
+            ikeaBlueDark: '#004682',
+            ikeaYellow: '#FFDA1A',
+            ikeaYellowDark: '#E6C200',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom touch & scanner enhancements */
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #F4F5F7;
+    }
+    #reader video {
+      border-radius: 0.75rem !important;
+      object-fit: cover !important;
+    }
+    /* Hide default html5-qrcode ugly borders/icons where needed */
+    #reader {
+      border: none !important;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="text-slate-900 min-h-screen flex flex-col pb-20">
+
+  <!-- Top IKEA Header -->
+  <header class="bg-ikeaBlue text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-ikeaYellow text-ikeaBlue font-black tracking-tighter text-base px-2.5 py-1 rounded-full shadow-sm select-none">
+          IKEA
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-tight">Package Sorter</h1>
+          <p class="text-[11px] text-blue-100 font-medium">Order #235112486 • Marsden Park</p>
+        </div>
+      </div>
+
+      <!-- Overall Progress Pill -->
+      <div class="flex items-center gap-2">
+        <div class="bg-ikeaBlueDark border border-blue-400/30 rounded-xl px-3 py-1.5 text-right">
+          <div class="text-[10px] uppercase tracking-wider text-blue-200 font-semibold">Sorted</div>
+          <div id="globalProgressText" class="text-sm font-extrabold text-ikeaYellow leading-none">0 / 159</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thin Progress Bar -->
+    <div class="w-full h-1.5 bg-ikeaBlueDark">
+      <div id="globalProgressBar" class="h-full bg-ikeaYellow transition-all duration-300" style="width: 0%"></div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-2xl w-full mx-auto px-3 sm:px-4 pt-3 flex-1 flex flex-col gap-3">
+
+    <!-- Navigation Tabs -->
+    <nav class="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80">
+      <button onclick="switchTab('scan')" id="tab-scan" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-ikeaBlue text-white shadow-sm flex flex-col sm:flex-row items-center justify-center gap-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/></svg>
+        <span>Scan / Find</span>
+      </button>
+      <button onclick="switchTab('units')" id="tab-units" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100 flex flex-col sm:flex-row items-center justify-center gap-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        <span>By Cabinet</span>
+      </button>
+      <button onclick="switchTab('articles')" id="tab-articles" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100 flex flex-col sm:flex-row items-center justify-center gap-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+        <span>All Codes</span>
+      </button>
+      <button onclick="switchTab('data')" id="tab-data" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100 flex flex-col sm:flex-row items-center justify-center gap-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span>Manage</span>
+      </button>
+    </nav>
+
+    <!-- ==================== TAB 1: SCAN & INSTANT SEARCH ==================== -->
+    <section id="view-scan" class="flex flex-col gap-3">
+      
+      <!-- Scanner & Search Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90">
+        <!-- Camera Scanner Toggle Button -->
+        <div class="flex gap-2 mb-3">
+          <button id="toggleCameraBtn" onclick="toggleCamera()" class="flex-1 bg-ikeaBlue hover:bg-ikeaBlueDark active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl shadow-sm flex items-center justify-center gap-2.5 transition-all text-base">
+            <svg class="w-6 h-6 text-ikeaYellow" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            <span id="cameraBtnText">Scan Box Barcode</span>
+          </button>
+
+          <button onclick="toggleKeypad()" id="keypadToggleBtn" title="Toggle On-Screen Keypad" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3.5 rounded-xl border border-slate-200 flex items-center justify-center transition-all">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Live Camera Container (Hidden by default) -->
+        <div id="cameraWrapper" class="hidden mb-3 bg-slate-900 rounded-xl p-2 relative overflow-hidden">
+          <div id="reader" class="w-full overflow-hidden rounded-lg"></div>
+          <div class="mt-2 flex items-center justify-between text-xs text-slate-300 px-1">
+            <span>Point camera at the barcode on the IKEA box</span>
+            <button onclick="stopCamera()" class="text-ikeaYellow font-bold underline">Close</button>
+          </div>
+          <div id="cameraError" class="hidden mt-2 p-2.5 bg-red-500/20 border border-red-400 text-red-100 text-xs rounded-lg"></div>
+        </div>
+
+        <!-- Article Number Search Input -->
+        <div class="relative">
+          <label for="articleInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+            Type Article No. (e.g. 502.708.86 or last 3–4 digits)
+          </label>
+          <div class="relative flex items-center">
+            <input
+              type="text"
+              id="articleInput"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="502.708.86"
+              oninput="handleSearchInput(this.value)"
+              class="w-full text-2xl sm:text-3xl font-black tracking-wider text-ikeaBlue bg-slate-50 border-2 border-slate-300 focus:border-ikeaBlue focus:bg-white rounded-xl pl-4 pr-12 py-3 outline-none transition-all placeholder:text-slate-300"
+            />
+            <button
+              id="clearInputBtn"
+              onclick="clearSearch()"
+              class="hidden absolute right-3 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-full w-8 h-8 flex items-center justify-center font-bold text-lg"
+              aria-label="Clear search"
+            >
+              &times;
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Demo & Recent Pills -->
+        <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <button onclick="runDemoCode('502.708.86')" class="bg-ikeaYellow hover:bg-ikeaYellowDark active:scale-95 text-slate-900 font-extrabold text-xs px-3 py-1.5 rounded-full shadow-sm transition-all flex items-center gap-1">
+            <span>⚡ Test with 502.708.86</span>
+          </button>
+          <button onclick="runDemoCode('605.248.83')" class="bg-blue-50 hover:bg-blue-100 text-ikeaBlue font-bold text-xs px-2.5 py-1.5 rounded-full border border-blue-200 transition-all">
+            605.248.83 (Hinges)
+          </button>
+          <button onclick="runDemoCode('402.711.17')" class="bg-blue-50 hover:bg-blue-100 text-ikeaBlue font-bold text-xs px-2.5 py-1.5 rounded-full border border-blue-200 transition-all">
+            402.711.17 (Glass)
+          </button>
+        </div>
+
+        <!-- Big Garage-Friendly On-Screen Numeric Keypad (Collapsible) -->
+        <div id="numericKeypad" class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2">
+          <button onclick="keypadPress('1')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">1</button>
+          <button onclick="keypadPress('2')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">2</button>
+          <button onclick="keypadPress('3')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">3</button>
+          <button onclick="keypadPress('4')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">4</button>
+          <button onclick="keypadPress('5')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">5</button>
+          <button onclick="keypadPress('6')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">6</button>
+          <button onclick="keypadPress('7')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">7</button>
+          <button onclick="keypadPress('8')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">8</button>
+          <button onclick="keypadPress('9')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">9</button>
+          <button onclick="clearSearch()" class="bg-red-50 hover:bg-red-100 text-red-700 font-bold text-sm py-3 rounded-xl transition-colors">CLEAR</button>
+          <button onclick="keypadPress('0')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">0</button>
+          <button onclick="keypadBackspace()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-lg py-3 rounded-xl transition-colors flex items-center justify-center" aria-label="Backspace">
+            ⌫
+          </button>
+        </div>
+      </div>
+
+      <!-- LIVE RESULTS AREA -->
+      <div id="scanResultsContainer" class="flex flex-col gap-3">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: BROWSE BY CABINET / UNIT ==================== -->
+    <section id="view-units" class="hidden flex-col gap-3">
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="font-extrabold text-base text-slate-800">All Cabinet Units & Sections (29)</h2>
+          <p class="text-xs text-slate-500">Tap any cabinet pile to inspect items or mark packages sorted</p>
+        </div>
+        <select id="unitFilter" onchange="renderUnitsView()" class="bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 outline-none">
+          <option value="all">Show All (29)</option>
+          <option value="incomplete">Incomplete Piles Only</option>
+          <option value="complete">Completed Piles Only</option>
+        </select>
+      </div>
+      <div id="unitsListContainer" class="flex flex-col gap-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 3: ALL ARTICLE CODES ==================== -->
+    <section id="view-articles" class="hidden flex-col gap-3">
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+        <input
+          type="text"
+          id="articleFilterInput"
+          oninput="renderArticlesView()"
+          placeholder="Filter by code (e.g. 502) or name (e.g. NICKEBO, hinge)..."
+          class="w-full bg-slate-50 border border-slate-300 focus:border-ikeaBlue rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none"
+        />
+      </div>
+      <div id="articlesListContainer" class="flex flex-col gap-2"></div>
+    </section>
+
+    <!-- ==================== TAB 4: DATA MANAGEMENT & RESET ==================== -->
+    <section id="view-data" class="hidden flex-col gap-3">
+      <!-- Delivery Split Summary Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <h2 class="font-extrabold text-base text-slate-800 mb-2">Delivery Split Reference (Bill 235112486)</h2>
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+            <div class="font-black text-amber-800 uppercase">Service B (18/11/26)</div>
+            <div class="text-slate-700 mt-1 font-semibold">178 packages • 803.09 kg</div>
+            <div class="text-slate-500 mt-0.5">Main frames, doors & rails</div>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+            <div class="font-black text-ikeaBlue uppercase">Service A (25/11/26)</div>
+            <div class="text-slate-700 mt-1 font-semibold">44 packages • 209.88 kg</div>
+            <div class="text-slate-500 mt-0.5">Cover panels, plinths, glass sides</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reset Progress -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <h3 class="font-extrabold text-base text-slate-800">Sorting Progress</h3>
+        <p class="text-xs text-slate-500 mt-0.5 mb-3">All checked-off boxes are saved automatically on this device.</p>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportProgress()" class="bg-ikeaBlue text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm">
+            Copy Progress Summary
+          </button>
+          <button onclick="promptReset()" id="resetTriggerBtn" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs px-4 py-2.5 rounded-xl">
+            Reset All Progress
+          </button>
+        </div>
+        <!-- Inline Confirmation Box (No window.confirm used!) -->
+        <div id="resetConfirmBox" class="hidden mt-3 p-3 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-red-800">Clear all sorted counts back to 0?</span>
+          <div class="flex gap-2">
+            <button onclick="cancelReset()" class="bg-white text-slate-700 border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg">Cancel</button>
+            <button onclick="confirmReset()" class="bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Yes, Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom JSON / CSV Importer -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <h3 class="font-extrabold text-base text-slate-800">Edit / Load Custom Bill JSON</h3>
+        <p class="text-xs text-slate-500 mt-0.5 mb-2">Advanced: Export or replace the underlying order JSON if you add extra items.</p>
+        <textarea id="jsonEditor" rows="6" class="w-full font-mono text-xs bg-slate-50 border border-slate-300 rounded-xl p-2.5 outline-none focus:border-ikeaBlue"></textarea>
+        <div class="mt-2 flex gap-2">
+          <button onclick="saveCustomJson()" class="bg-slate-800 text-white font-bold text-xs px-4 py-2 rounded-xl">Apply JSON</button>
+          <button onclick="restoreDefaultBill()" class="bg-slate-100 text-slate-700 font-bold text-xs px-4 py-2 rounded-xl border border-slate-300">Restore Bill #235112486</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating Toast Notification -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap">
+    Saved!
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. COMPLETE PRE-LOADED DATA FROM IKEA ORDER CONFIRMATION 235112486
+    // =========================================================================
+    const DEFAULT_ORDER_DATA = [
+      {
+        unitId: "u2",
+        unitHeader: "2 ME 473 - Base cb 2 fronts/2 high drawers",
+        items: [
+          { code: "502.708.86", qty: 1, desc: "ME base cb 60x37x80 white AP CN", service: "B" },
+          { code: "802.710.97", qty: 2, desc: "MA drwr high 60x37 white AP*CN", service: "B" },
+          { code: "005.378.26", qty: 2, desc: "NICKEBO drawer frt 60x40 matt anthracite AP", service: "B" },
+          { code: "602.711.16", qty: 2, desc: "MA add-on side f drwr high 37 glass 2-p AP CN", service: "A" }
+        ]
+      },
+      {
+        unitId: "u3",
+        unitHeader: "3 ME 119 - Base cabinet with shelves/2 doors",
+        items: [
+          { code: "502.708.86", qty: 1, desc: "ME base cb 60x37x80 white AP CN", service: "B" },
+          { code: "605.378.09", qty: 2, desc: "NICKEBO door 30x80 matt anthracite AP", service: "B" },
+          { code: "605.248.83", qty: 2, desc: "UTRUSTA NN hinge w b-in dmpr f ktchn 110° 2-p AP", service: "B" },
+          { code: "802.711.44", qty: 1, desc: "UTRUSTA shelf 60x37 white 2-p AP CN", service: "B" }
+        ]
+      },
+      {
+        unitId: "u4",
+        unitHeader: "4 ME 115 - Base cabinet with shelves",
+        items: [
+          { code: "602.708.81", qty: 1, desc: "ME base cb 40x37x80 white AP CN", service: "B" },
+          { code: "605.378.14", qty: 1, desc: "NICKEBO door 40x80 matt anthracite AP", service: "B" },
+          { code: "602.711.40", qty: 1, desc: "UTRUSTA shelf 40x37 white 2-p AP CN", service: "B" },
+          { code: "605.248.83", qty: 1, desc: "UTRUSTA NN hinge w b-in dmpr f ktchn 110° 2-p AP", service: "B" }
+        ]
+      },
+      {
+        unitId: "u7",
+        unitHeader: "7 ME 311 - Wall cabinet with shelves/2 doors",
+        items: [
+          { code: "702.759.44", qty: 1, desc: "ME wall cb 80x37x100 white AU", service: "B" },
+          { code: "205.377.12", qty: 2, desc: "NICKEBO door 40x100 matt anthracite", service: "B" },
+          { code: "503.596.33", qty: 1, desc: "MITTLED LED ktchn wtop light strip 80 dim whi", service: "B" },
+          { code: "605.248.83", qty: 2, desc: "UTRUSTA NN hinge w b-in dmpr f ktchn 110° 2-p AP", service: "B" },
+          { code: "902.711.48", qty: 1, desc: "UTRUSTA shelf 80x37 white 2-p AP CN", service: "B" }
+        ]
+      },
+      {
+        unitId: "u8",
+        unitHeader: "8 ME 311 - Wall cabinet with shelves/2 doors",
+        items: [
+          { code: "702.759.44", qty: 1, desc: "ME wall cb 80x37x100 white AU", service: "B" },
+          { code: "205.377.12", qty: 2, desc: "NICKEBO door 40x100 matt anthracite", service: "A" },
+          { code: "503.596.33", qty: 1, desc: "MITTLED LED ktchn wtop light strip 80 dim whi", service: "B" },
+          { code: "605.248.83", qty: 2, desc: "UTRUSTA NN hinge w b-in dmpr f ktchn 110° 2-p AP", service: "B" },
+          { code: "902.711.48", qty: 1, desc: "UTRUSTA shelf 80x37 white 2-p AP CN", service: "B" }
+        ]
+      },
+      {
+        unitId: "u11",
+        unitHeader: "11 ME 765 - High cabinet with pull-out larder",
+        items: [
+          { code: "402.709.38", qty: 1, desc: "ME high cabinet 60x60x200 white AP CN", service: "B" },
+          { code: "105.378.21", qty: 1, desc: "NICKEBO door 60x80 matt anthracite AP", service: "B" },
+          { code: "305.378.15", qty: 1, desc: "NICKEBO door 60x120 matt anthracite AP", service: "B" },
+          { code: "202.711.23", qty: 2, desc: "UTRUSTA hinge 95° 2-p AP CN", service: "B" },
+          { code: "305.153.47", qty: 1, desc: "UTRUSTA p-o larder AP", service: "A" },
+          { code: "903.669.24", qty: 1, desc: "UTRUSTA conn fitt f drs AP", service: "B" }
+        ]
+      },
+      {
+        unitId: "u12",
+        unitHeader: "12 (Base cabinet 60x60x80 with 2 high drawers)",
+        items: [
+          { code: "902.708.89", qty: 1, desc: "ME base cb 60x60x80 white AP CN", service: "B" },
+          { code: "402.710.99", qty: 2, desc: "MA drwr high 60x60 white AP*CN", service: "B" },
+          { code: "005.378.26", qty: 2, desc: "NICKEBO drawer frt 60x40 matt anthracite AP", service: "B" },
+          { code: "402.711.17", qty: 2, desc: "MA add-on side f drwr high 60 glass 2-p AP CN", service: "A" }
+        ]
+      },
+      {
+        unitId: "u13",
+        unitHeader: "13 (Base cabinet for built-in hob/sink 80x60x80 with 3 drawers)",
+        items: [
+          { code: "304.305.98", qty: 1, desc: "ME bc f b-in appl/sink 80x60x80 white AP", service: "B" },
+          { code: "302.711.08", qty: 1, desc: "MA drwr low 80x60 white AP*CN", service: "B" },
+          { code: "602.711.02", qty: 1, desc: "MA drwr high 80x60 white AP*CN", service: "B" },
+          { code: "802.711.15", qty: 1, desc: "MA drwr med 80x60 white AP*CN", service: "B" },
+          { code: "605.378.28", qty: 1, desc: "NICKEBO drawer frt 80x40 matt anthracite AP", service: "B" },
+          { code: "805.378.27", qty: 2, desc: "NICKEBO drawer frt 80x20 matt anthracite AP", service: "B" },
+          { code: "002.711.19", qty: 1, desc: "MA add-on side f drwr med 60 glass 2-p AP CN", service: "A" },
+          { code: "402.711.17", qty: 1, desc: "MA add-on side f drwr high 60 glass 2-p AP CN", service: "A" },
+          { code: "302.432.95", qty: 1, desc: "NYTTIG hob sep f drwr 80 white", service: "B" }
+        ]
+      },
+      {
+        unitId: "u14",
+        unitHeader: "14 ME 106 - Base cabinet with shelves",
+        items: [
+          { code: "404.172.28", qty: 1, desc: "ME base cb 30x60x80 white AP", service: "B" },
+          { code: "605.378.09", qty: 1, desc: "NICKEBO door 30x80 matt anthracite AP", service: "B" },
+          { code: "605.248.83", qty: 1, desc: "UTRUSTA NN hinge w b-in dmpr f ktchn 110° 2-p AP", service: "B" },
+          { code: "804.174.05", qty: 1, desc: "UTRUSTA shelf 30x60 white 2-p AP", service: "B" }
+        ]
+      },
+      {
+        unitId: "u15",
+        unitHeader: "15 ME 190S - Corner base cabinet with shelves",
+        items: [
+          { code: "205.967.49", qty: 1, desc: "ME N crnr base cb 88x60x80 white AP CN", service: "B" },
+          { code: "905.378.22", qty: 1, desc: "NICKEBO dr f crnr base cb 2s 25x80 matt anthrac AP", service: "B" },
+          { code: "402.712.78", qty: 1, desc: "UTRUSTA shlf f crnr base cb 88 white AP CN", service: "B" },
+          { code: "704.272.64", qty: 1, desc: "UTRUSTA N hinge w b-in dmpr f ktchn 153° 2-p AP", service: "B" }
+        ]
+      },
+      {
+        unitId: "u16",
+        unitHeader: "16 ME 445 - Base cabinet with 3 drawers",
+        items: [
+          { code: "202.708.83", qty: 1, desc: "ME base cb 40x60x80 white AP CN", service: "B" },
+          { code: "002.710.96", qty: 1, desc: "MA drwr high 40x60 white AP*CN", service: "B" },
+          { code: "702.711.11", qty: 2, desc: "MA drwr med 40x60 white AP*CN", service: "B" },
+          { code: "505.378.24", qty: 1, desc: "NICKEBO drawer frt 40x40 matt anthracite AP", service: "B" },
+          { code: "705.378.23", qty: 2, desc: "NICKEBO drawer frt 40x20 matt anthracite AP", service: "B" },
+          { code: "002.711.19", qty: 2, desc: "MA add-on side f drwr med 60 glass 2-p AP CN", service: "A" },
+          { code: "402.711.17", qty: 1, desc: "MA add-on side f drwr high 60 glass 2-p AP CN", service: "A" }
+        ]
+      },
+      {
+        unitId: "u17",
+        unitHeader: "17 ME 218 - Base cabinet/pull-out int fittings",
+        items: [
+          { code: "202.708.78", qty: 1, desc: "ME base cb 20x60x80 white AP CN", service: "B" },
+          { code: "005.378.07", qty: 1, desc: "NICKEBO door 20x80 matt anthracite AP", service: "B" },
+          { code: "002.711.19", qty: 1, desc: "MA add-on side f drwr med 60 glass 2-p AP CN", service: "A" },
+          { code: "402.711.17", qty: 1, desc: "MA add-on side f drwr high 60 glass 2-p AP CN", service: "A" },
+          { code: "802.972.76", qty: 1, desc: "MA int fitt pull-out 20 AP CN", service: "B" }
+        ]
+      },
+      {
+        unitId: "u18",
+        unitHeader: "18 (Base cabinet 40x60x80 with 1 door)",
+        items: [
+          { code: "202.708.83", qty: 1, desc: "ME base cb 40x60x80 white AP CN", service: "B" },
+          { code: "605.378.14", qty: 1, desc: "NICKEBO door 40x80 matt anthracite AP", service: "B" },
+          { code: "605.248.83", qty: 1, desc: "UTRUSTA NN hinge w b-in dmpr f ktchn 110° 2-p AP", service: "B" }
+        ]
+      },
+      {
+        unitId: "u19",
+        unitHeader: "19 ME 601 - Base cabinet for TALLSJÖN single bowl sink",
+        items: [
+          { code: "304.305.98", qty: 1, desc: "ME bc f b-in appl/sink 80x60x80 white AP", service: "B" },
+          { code: "805.378.13", qty: 2, desc: "NICKEBO door 40x60 matt anthracite AP", service: "B" },
+          { code: "005.643.77", qty: 1, desc: "TALLSJÖN sink w vsbl frnt 80x65 dgrey/stne eff AU", service: "B" },
+          { code: "303.290.34", qty: 1, desc: "LILLVIKEN lid AP CN", service: "B" },
+          { code: "605.248.83", qty: 2, desc: "UTRUSTA NN hinge w b-in dmpr f ktchn 110° 2-p AP", service: "B" }
+        ]
+      },
+      {
+        unitId: "u20",
+        unitHeader: "20 ME 190 - Corner base cabinet with carousel",
+        items: [
+          { code: "205.967.49", qty: 1, desc: "ME N crnr base cb 88x60x80 white AP CN", service: "B" },
+          { code: "905.378.22", qty: 1, desc: "NICKEBO dr f crnr base cb 2s 25x80 matt anthrac AP", service: "B" },
+          { code: "005.967.88", qty: 1, desc: "UTRUSTA N crnr base cb carousel 88 grey AP CN", service: "B" },
+          { code: "704.272.64", qty: 1, desc: "UTRUSTA N hinge w b-in dmpr f ktchn 153° 2-p AP", service: "B" }
+        ]
+      },
+      {
+        unitId: "u21",
+        unitHeader: "21 (Base cabinet for built-in oven/appl 60x60x80)",
+        items: [
+          { code: "504.305.97", qty: 1, desc: "ME bc f b-in appl/sink 60x60x80 white AP", service: "B" },
+          { code: "302.711.13", qty: 1, desc: "MA drwr med 60x60 white AP*CN", service: "B" },
+          { code: "205.378.25", qty: 1, desc: "NICKEBO drawer frt 60x20 matt anthracite AP", service: "B" },
+          { code: "002.711.19", qty: 1, desc: "MA add-on side f drwr med 60 glass 2-p AP CN", service: "A" },
+          { code: "903.019.61", qty: 1, desc: "UTRUSTA brkt f oven galvanised AP CN", service: "B" }
+        ]
+      },
+      {
+        unitId: "u22",
+        unitHeader: "22 ME 447 - Base cabinet with 3 drawers",
+        items: [
+          { code: "102.708.93", qty: 1, desc: "ME base cb 80x60x80 white AP CN", service: "B" },
+          { code: "602.711.02", qty: 1, desc: "MA drwr high 80x60 white AP*CN", service: "B" },
+          { code: "802.711.15", qty: 2, desc: "MA drwr med 80x60 white AP*CN", service: "B" },
+          { code: "605.378.28", qty: 1, desc: "NICKEBO drawer frt 80x40 matt anthracite AP", service: "B" },
+          { code: "805.378.27", qty: 2, desc: "NICKEBO drawer frt 80x20 matt anthracite AP", service: "A" },
+          { code: "002.711.19", qty: 2, desc: "MA add-on side f drwr med 60 glass 2-p AP CN", service: "A" },
+          { code: "402.711.17", qty: 1, desc: "MA add-on side f drwr high 60 glass 2-p AP CN", service: "A" }
+        ]
+      },
+      {
+        unitId: "u25",
+        unitHeader: "25 (Base cabinet for built-in oven/appl 60x60x80 with vent shelf)",
+        items: [
+          { code: "504.305.97", qty: 1, desc: "ME bc f b-in appl/sink 60x60x80 white AP", service: "B" },
+          { code: "402.710.99", qty: 1, desc: "MA drwr high 60x60 white AP*CN", service: "B" },
+          { code: "005.378.26", qty: 1, desc: "NICKEBO drawer frt 60x40 matt anthracite AP", service: "B" },
+          { code: "402.711.17", qty: 1, desc: "MA add-on side f drwr high 60 glass 2-p AP CN", service: "A" },
+          { code: "602.711.59", qty: 1, desc: "UTRUSTA fixed vent shlf 60x60 white AP CN", service: "B" }
+        ]
+      },
+      {
+        unitId: "u28",
+        unitHeader: "28 ME 376 - Top cabinet for fridge/freezer",
+        items: [
+          { code: "902.710.06", qty: 1, desc: "ME top cb w vent 60x60x60 white AU", service: "B" },
+          { code: "305.378.20", qty: 1, desc: "NICKEBO door 60x60 matt anthracite AP", service: "B" },
+          { code: "605.248.83", qty: 1, desc: "UTRUSTA NN hinge w b-in dmpr f ktchn 110° 2-p AP", service: "B" }
+        ]
+      },
+      {
+        unitId: "u29",
+        unitHeader: "29 ME 307 - Wall cabinet with shelves",
+        items: [
+          { code: "502.759.40", qty: 1, desc: "ME wall cb 60x37x100 white AU", service: "B" },
+          { code: "905.377.18", qty: 1, desc: "NICKEBO door 60x100 matt anthracite", service: "B" },
+          { code: "803.596.17", qty: 1, desc: "MITTLED LED ktchn wtop light strip 60 dim whi", service: "B" },
+          { code: "605.248.83", qty: 2, desc: "UTRUSTA NN hinge w b-in dmpr f ktchn 110° 2-p AP", service: "B" },
+          { code: "802.711.44", qty: 1, desc: "UTRUSTA shelf 60x37 white 2-p AP CN", service: "B" }
+        ]
+      },
+      {
+        unitId: "u30",
+        unitHeader: "30 ME 311 - Wall cabinet with shelves/2 doors",
+        items: [
+          { code: "702.759.44", qty: 1, desc: "ME wall cb 80x37x100 white AU", service: "B" },
+          { code: "205.377.12", qty: 2, desc: "NICKEBO door 40x100 matt anthracite", service: "A" },
+          { code: "503.596.33", qty: 1, desc: "MITTLED LED ktchn wtop light strip 80 dim whi", service: "B" },
+          { code: "605.248.83", qty: 2, desc: "UTRUSTA NN hinge w b-in dmpr f ktchn 110° 2-p AP", service: "B" },
+          { code: "902.711.48", qty: 1, desc: "UTRUSTA shelf 80x37 white 2-p AP CN", service: "B" }
+        ]
+      },
+      {
+        unitId: "u31",
+        unitHeader: "31 VADHOLMA 20X37X60 wall-open cab - Wall open cabinet",
+        items: [
+          { code: "403.743.37", qty: 1, desc: "VADHOLMA open storage 20x37x60 brown/stnd ash AP", service: "B" }
+        ]
+      },
+      {
+        unitId: "u33",
+        unitHeader: "33 VADHOLMA 20X37X40 wall-open cab - Wall open cabinet",
+        items: [
+          { code: "303.743.33", qty: 1, desc: "VADHOLMA open storage 20x37x40 brown/stnd ash AP", service: "B" }
+        ]
+      },
+      {
+        unitId: "u_rail",
+        unitHeader: "Suspension rail",
+        items: [
+          { code: "902.710.30", qty: 7, desc: "ME susp rl 200 galvanised AP CN", service: "B" }
+        ]
+      },
+      {
+        unitId: "u_legs",
+        unitHeader: "Legs & plinths",
+        items: [
+          { code: "705.267.30", qty: 9, desc: "FÖRBÄTTRA plinth 220x8 matt anthracite AP", service: "A" },
+          { code: "505.560.68", qty: 33, desc: "ME N leg f cb 8 2-p AP CN", service: "B" },
+          { code: "605.570.29", qty: 2, desc: "ME connect rail f cab/cvr pnl 2-p AP CN", service: "B" },
+          { code: "605.570.34", qty: 1, desc: "ME floor anch frm f ktchn islnd 210 AP CN", service: "B" }
+        ]
+      },
+      {
+        unitId: "u_panels",
+        unitHeader: "Cover panels",
+        items: [
+          { code: "205.266.95", qty: 1, desc: "FÖRBÄTTRA cvr pnl 39x83 matt anthracite AP", service: "A" },
+          { code: "405.267.36", qty: 3, desc: "FÖRBÄTTRA cvr pnl 39x240 matt anthracite", service: "A" },
+          { code: "605.267.35", qty: 4, desc: "FÖRBÄTTRA cvr pnl 39x103 matt anthracite", service: "A" },
+          { code: "704.706.91", qty: 2, desc: "FÖRBÄTTRA cvr pnl 92x244 matt anthracite NAAU", service: "A" },
+          { code: "805.267.39", qty: 1, desc: "FÖRBÄTTRA cvr pnl 62x240 matt anthracite", service: "A" }
+        ]
+      },
+      {
+        unitId: "u_knobs",
+        unitHeader: "Knobs, handles & door dampeners",
+        items: [
+          { code: "206.246.91", qty: 18, desc: "KALERUM handle 138 mm brass-colour 2-p AP", service: "B" }
+        ]
+      },
+      {
+        unitId: "u_light",
+        unitHeader: "Lighting accessories",
+        items: [
+          { code: "506.178.68", qty: 2, desc: "BILRESA remote control white smart/dual button AP", service: "B" },
+          { code: "304.468.82", qty: 2, desc: "FÖRNIMMA N power supp crd 3.5 m AU", service: "B" },
+          { code: "305.403.56", qty: 1, desc: "TRÅDFRI drvr f wrlss cntrl 30 W smart grey EU", service: "A" },
+          { code: "505.403.55", qty: 1, desc: "TRÅDFRI drvr f wrlss cntrl 10 W smart grey EU", service: "B" },
+          { code: "504.636.01", qty: 1, desc: "VÅGDAL connection cord 3.5 m white AP", service: "B" }
+        ]
+      },
+      {
+        unitId: "u_other",
+        unitHeader: "Other products",
+        items: [
+          { code: "004.487.74", qty: 1, desc: "HULTARP rail 80 black AP", service: "B" },
+          { code: "604.444.43", qty: 1, desc: "HULTARP magnet knife rack 38 black AP", service: "B" },
+          { code: "604.487.71", qty: 2, desc: "HULTARP rail 60 black AP", service: "B" }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE & STORAGE MANAGEMENT
+    // =========================================================================
+    const STORAGE_KEY_ORDER = 'ikea_sorter_order_235112486_v1';
+    const STORAGE_KEY_PROGRESS = 'ikea_sorter_progress_235112486_v1';
+
+    let orderData = [];
+    let progressMap = {}; // key: `${unitId}::${code}::${service}` -> number sorted
+    let currentSearchDigits = '';
+    let html5QrcodeScanner = null;
+    let isCameraActive = false;
+    let lastScannedRaw = '';
+    let lastScanTime = 0;
+
+    function loadState() {
+      try {
+        const savedOrder = localStorage.getItem(STORAGE_KEY_ORDER);
+        orderData = savedOrder ? JSON.parse(savedOrder) : structuredClone(DEFAULT_ORDER_DATA);
+      } catch (e) {
+        orderData = structuredClone(DEFAULT_ORDER_DATA);
+      }
+
+      try {
+        const savedProgress = localStorage.getItem(STORAGE_KEY_PROGRESS);
+        progressMap = savedProgress ? JSON.parse(savedProgress) : {};
+      } catch (e) {
+        progressMap = {};
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(progressMap));
+      } catch (e) {
+        console.warn('Unable to save to localStorage', e);
+      }
+      updateGlobalProgress();
+    }
+
+    function getItemKey(unitId, code, service) {
+      return `${unitId}::${normalizeDigits(code)}::${service}`;
+    }
+
+    function getSortedCount(unitId, code, service) {
+      return progressMap[getItemKey(unitId, code, service)] || 0;
+    }
+
+    function adjustSortedCount(unitId, code, service, delta, maxQty) {
+      const key = getItemKey(unitId, code, service);
+      const current = progressMap[key] || 0;
+      const next = Math.max(0, Math.min(maxQty, current + delta));
+      progressMap[key] = next;
+      saveProgress();
+      playBeep(delta > 0 ? 880 : 440, 0.08);
+      showToast(delta > 0 ? `Sorted (${next}/${maxQty})` : `Updated (${next}/${maxQty})`);
+      refreshAllViews();
+    }
+
+    function updateGlobalProgress() {
+      let totalNeeded = 0;
+      let totalSorted = 0;
+      orderData.forEach(unit => {
+        unit.items.forEach(item => {
+          totalNeeded += item.qty;
+          const sorted = Math.min(item.qty, getSortedCount(unit.unitId, item.code, item.service));
+          totalSorted += sorted;
+        });
+      });
+
+      document.getElementById('globalProgressText').textContent = `${totalSorted} / ${totalNeeded}`;
+      const pct = totalNeeded > 0 ? Math.round((totalSorted / totalNeeded) * 100) : 0;
+      document.getElementById('globalProgressBar').style.width = `${pct}%`;
+    }
+
+    // =========================================================================
+    // 3. AUDIO FEEDBACK (WEB AUDIO API) & TOASTS
+    // =========================================================================
+    let audioCtx = null;
+    function playBeep(freq = 780, duration = 0.12) {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        // Ignore if audio blocked before user interaction
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0');
+      }, 1600);
+    }
+
+    // =========================================================================
+    // 4. ARTICLE CODE NORMALIZATION & BARCODE EXTRACTION
+    // =========================================================================
+    function normalizeDigits(str) {
+      return String(str || '').replace(/\D/g, '');
+    }
+
+    function formatIkeaCode(digits) {
+      const d = normalizeDigits(digits).slice(0, 8);
+      if (d.length <= 3) return d;
+      if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`;
+      return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 8)}`;
+    }
+
+    // Extract 8-digit IKEA article code from longer GS1 / EAN-13 / ITF-14 / Code-128 barcodes
+    function extractArticleFromBarcode(rawText) {
+      const cleaned = normalizeDigits(rawText);
+      if (!cleaned) return '';
+
+      // Direct 8-digit match
+      if (cleaned.length === 8) return cleaned;
+
+      // Build a set of all known 8-digit article codes in this order
+      const knownCodes = new Set();
+      orderData.forEach(u => u.items.forEach(i => knownCodes.add(normalizeDigits(i.code))));
+
+      // Slide an 8-digit window across the scanned barcode string to find any matching order code
+      for (let i = 0; i <= cleaned.length - 8; i++) {
+        const sub = cleaned.slice(i, i + 8);
+        if (knownCodes.has(sub)) {
+          return sub;
+        }
+      }
+
+      // Fallback: if EAN-13 or longer, take first 8 digits or last 8 digits
+      return cleaned.slice(0, 8);
+    }
+
+    // =========================================================================
+    // 5. SEARCH INPUT & ON-SCREEN KEYPAD HANDLERS
+    // =========================================================================
+    function handleSearchInput(rawVal) {
+      const digits = normalizeDigits(rawVal).slice(0, 8);
+      currentSearchDigits = digits;
+      const inputEl = document.getElementById('articleInput');
+      inputEl.value = formatIkeaCode(digits);
+
+      const clearBtn = document.getElementById('clearInputBtn');
+      if (digits.length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      renderScanResults();
+    }
+
+    function keypadPress(digit) {
+      if (currentSearchDigits.length >= 8) {
+        // Start fresh if already 8 digits
+        currentSearchDigits = '';
+      }
+      playBeep(620, 0.04);
+      handleSearchInput(currentSearchDigits + digit);
+    }
+
+    function keypadBackspace() {
+      playBeep(480, 0.04);
+      handleSearchInput(currentSearchDigits.slice(0, -1));
+    }
+
+    function clearSearch() {
+      currentSearchDigits = '';
+      const inputEl = document.getElementById('articleInput');
+      inputEl.value = '';
+      document.getElementById('clearInputBtn').classList.add('hidden');
+      renderScanResults();
+    }
+
+    function runDemoCode(codeStr) {
+      switchTab('scan');
+      playBeep(920, 0.1);
+      handleSearchInput(codeStr);
+    }
+
+    function toggleKeypad() {
+      const kp = document.getElementById('numericKeypad');
+      kp.classList.toggle('hidden');
+    }
+
+    // =========================================================================
+    // 6. CAMERA BARCODE SCANNER (html5-qrcode)
+    // =========================================================================
+    async function toggleCamera() {
+      if (isCameraActive) {
+        await stopCamera();
+      } else {
+        await startCamera();
+      }
+    }
+
+    async function startCamera() {
+      const wrapper = document.getElementById('cameraWrapper');
+      const errBox = document.getElementById('cameraError');
+      const btnText = document.getElementById('cameraBtnText');
+      wrapper.classList.remove('hidden');
+      errBox.classList.add('hidden');
+
+      try {
+        if (!html5QrcodeScanner) {
+          html5QrcodeScanner = new Html5Qrcode("reader");
+        }
+        await html5QrcodeScanner.start(
+          { facingMode: "environment" },
+          {
+            fps: 12,
+            qrbox: { width: 260, height: 130 },
+            aspectRatio: 1.777
+          },
+          (decodedText) => {
+            const now = Date.now();
+            if (decodedText === lastScannedRaw && now - lastScanTime < 2200) {
+              return; // Debounce duplicate frame reads
+            }
+            lastScannedRaw = decodedText;
+            lastScanTime = now;
+
+            const extracted = extractArticleFromBarcode(decodedText);
+            if (extracted) {
+              playBeep(1046, 0.14);
+              handleSearchInput(extracted);
+              showToast(`Scanned: ${formatIkeaCode(extracted)}`);
+            }
+          },
+          () => {
+            // Ignore per-frame scan misses
+          }
+        );
+        isCameraActive = true;
+        btnText.textContent = "Stop Camera Scanner";
+      } catch (err) {
+        errBox.textContent = "Camera unavailable or permission denied. You can still type the 8-digit code or last 3–4 digits below!";
+        errBox.classList.remove('hidden');
+        isCameraActive = false;
+        btnText.textContent = "Scan Box Barcode";
+      }
+    }
+
+    async function stopCamera() {
+      const wrapper = document.getElementById('cameraWrapper');
+      const btnText = document.getElementById('cameraBtnText');
+      if (html5QrcodeScanner && isCameraActive) {
+        try {
+          await html5QrcodeScanner.stop();
+        } catch (e) {
+          // Ignore stop error
+        }
+      }
+      isCameraActive = false;
+      wrapper.classList.add('hidden');
+      btnText.textContent = "Scan Box Barcode";
+    }
+
+    // =========================================================================
+    // 7. RENDERING SCAN RESULTS (EXACT USER FORMAT HIGHLIGHTED)
+    // =========================================================================
+    function renderScanResults() {
+      const container = document.getElementById('scanResultsContainer');
+      const query = currentSearchDigits;
+
+      if (!query) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 text-center border border-dashed border-slate-300">
+            <div class="w-12 h-12 bg-blue-50 text-ikeaBlue rounded-full flex items-center justify-center mx-auto mb-2.5">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+            </div>
+            <h3 class="font-extrabold text-slate-800 text-base">Ready to Sort IKEA Boxes</h3>
+            <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto leading-relaxed">
+              Scan any barcode or tap the digits of the article number (e.g., <span class="font-bold text-slate-700">502.708.86</span> or just <span class="font-bold text-slate-700">0886</span>) to immediately see which cabinet pile it belongs to.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      // Find all matching assignments across all units
+      // Support exact 8-digit match OR suffix/substring match when typing 3+ digits
+      const matches = [];
+      orderData.forEach(unit => {
+        unit.items.forEach(item => {
+          const itemDigits = normalizeDigits(item.code);
+          const isMatch = query.length === 8
+            ? itemDigits === query
+            : itemDigits.includes(query);
+
+          if (isMatch) {
+            matches.push({
+              unitId: unit.unitId,
+              unitHeader: unit.unitHeader,
+              ...item
+            });
+          }
+        });
+      });
+
+      if (matches.length === 0) {
+        container.innerHTML = `
+          <div class="bg-red-50 border-2 border-red-200 rounded-2xl p-5 text-center">
+            <div class="text-red-700 font-black text-base">No Match Found for "${formatIkeaCode(query)}"</div>
+            <p class="text-xs text-red-600 mt-1">Double-check the 8-digit article number on the package label.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Group matches by distinct Article Code (in case partial digits matched 2 different articles)
+      const byCode = {};
+      matches.forEach(m => {
+        if (!byCode[m.code]) {
+          byCode[m.code] = {
+            code: m.code,
+            desc: m.desc,
+            assignments: []
+          };
+        }
+        byCode[m.code].assignments.push(m);
+      });
+
+      let html = '';
+      Object.values(byCode).forEach(group => {
+        const totalForArticle = group.assignments.reduce((sum, a) => sum + a.qty, 0);
+        const sortedForArticle = group.assignments.reduce((sum, a) => sum + getSortedCount(a.unitId, a.code, a.service), 0);
+
+        html += `
+          <div class="bg-white rounded-2xl shadow-md border-2 border-ikeaBlue overflow-hidden">
+            <!-- Article Header Banner -->
+            <div class="bg-ikeaBlue text-white px-4 py-3 flex items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="bg-ikeaYellow text-slate-900 font-black text-base sm:text-lg px-2.5 py-0.5 rounded-lg tracking-wider">
+                    ${group.code}
+                  </span>
+                  <span class="text-xs font-bold bg-white/15 px-2 py-0.5 rounded-md">
+                    Total Order Qty: ${totalForArticle}
+                  </span>
+                </div>
+                <p class="text-xs sm:text-sm font-semibold text-blue-100 mt-1">${group.desc}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-[10px] uppercase text-blue-200 font-bold">Sorted</div>
+                <div class="text-base font-black text-ikeaYellow">${sortedForArticle}/${totalForArticle}</div>
+              </div>
+            </div>
+
+            <!-- Exact Unit Assignments List -->
+            <div class="p-3 sm:p-4 flex flex-col gap-2.5 bg-slate-50/70">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                Belongs to ${group.assignments.length} Cabinet ${group.assignments.length === 1 ? 'Unit' : 'Units'}:
+              </div>
+        `;
+
+        group.assignments.forEach(assign => {
+          const sorted = getSortedCount(assign.unitId, assign.code, assign.service);
+          const isComplete = sorted >= assign.qty;
+          const exactLine = `${assign.unitHeader} - ${assign.qty}`;
+
+          html += `
+            <div class="rounded-xl p-3.5 border-2 transition-all ${
+              isComplete
+                ? 'bg-emerald-50 border-emerald-500 shadow-sm'
+                : 'bg-white border-slate-200 shadow-sm'
+            }">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex-1 min-w-0">
+                  <!-- EXACT REQUIRED OUTPUT FORMAT -->
+                  <div class="text-base sm:text-lg font-black leading-snug ${
+                    isComplete ? 'text-emerald-900' : 'text-slate-900'
+                  }">
+                    ${exactLine}
+                  </div>
+                  
+                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                      assign.service === 'A'
+                        ? 'bg-blue-100 text-ikeaBlue'
+                        : 'bg-amber-100 text-amber-900'
+                    }">
+                      Delivery ${assign.service}
+                    </span>
+                    <span class="text-xs font-bold ${
+                      isComplete ? 'text-emerald-700' : 'text-slate-600'
+                    }">
+                      ${isComplete ? '✓ Pile Complete' : `Needs ${assign.qty - sorted} more`} (${sorted} / ${assign.qty} sorted)
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Touch-friendly +1 / -1 Controls -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${sorted > 0 ? `
+                    <button
+                      onclick="adjustSortedCount('${assign.unitId}', '${assign.code}', '${assign.service}', -1, ${assign.qty})"
+                      class="w-10 h-11 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-lg flex items-center justify-center active:scale-95 transition-transform"
+                      title="Undo 1"
+                    >
+                      −
+                    </button>
+                  ` : ''}
+                  <button
+                    onclick="adjustSortedCount('${assign.unitId}', '${assign.code}', '${assign.service}', 1, ${assign.qty})"
+                    ${isComplete ? 'disabled' : ''}
+                    class="h-11 px-3.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-sm transition-all active:scale-95 ${
+                      isComplete
+                        ? 'bg-emerald-600 text-white cursor-default'
+                        : 'bg-ikeaBlue hover:bg-ikeaBlueDark text-white'
+                    }"
+                  >
+                    ${isComplete ? '✓ Sorted' : '+1 Sorted'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        html += `
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    // =========================================================================
+    // 8. RENDERING "BY CABINET / UNIT" TAB
+    // =========================================================================
+    let expandedUnits = new Set();
+
+    function toggleUnitExpand(unitId) {
+      if (expandedUnits.has(unitId)) {
+        expandedUnits.delete(unitId);
+      } else {
+        expandedUnits.add(unitId);
+      }
+      renderUnitsView();
+    }
+
+    function renderUnitsView() {
+      const container = document.getElementById('unitsListContainer');
+      const filter = document.getElementById('unitFilter').value;
+      let html = '';
+
+      orderData.forEach(unit => {
+        let unitNeeded = 0;
+        let unitSorted = 0;
+        unit.items.forEach(item => {
+          unitNeeded += item.qty;
+          unitSorted += Math.min(item.qty, getSortedCount(unit.unitId, item.code, item.service));
+        });
+
+        const isUnitDone = unitSorted >= unitNeeded;
+        if (filter === 'incomplete' && isUnitDone) return;
+        if (filter === 'complete' && !isUnitDone) return;
+
+        const isOpen = expandedUnits.has(unit.unitId);
+        const pct = unitNeeded > 0 ? Math.round((unitSorted / unitNeeded) * 100) : 0;
+
+        html += `
+          <div class="bg-white rounded-2xl border ${isUnitDone ? 'border-emerald-400' : 'border-slate-200'} shadow-sm overflow-hidden">
+            <button onclick="toggleUnitExpand('${unit.unitId}')" class="w-full text-left p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors">
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-extrabold text-sm sm:text-base ${isUnitDone ? 'text-emerald-800' : 'text-slate-900'} leading-snug">
+                    ${unit.unitHeader}
+                  </span>
+                </div>
+                <div class="mt-2 flex items-center gap-2.5">
+                  <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full ${isUnitDone ? 'bg-emerald-500' : 'bg-ikeaBlue'} transition-all" style="width: ${pct}%"></div>
+                  </div>
+                  <span class="text-xs font-extrabold ${isUnitDone ? 'text-emerald-700' : 'text-slate-600'} shrink-0">
+                    ${unitSorted}/${unitNeeded} pcs
+                  </span>
+                </div>
+              </div>
+              <div class="text-slate-400 font-bold text-lg shrink-0">
+                ${isOpen ? '▲' : '▼'}
+              </div>
+            </button>
+        `;
+
+        if (isOpen) {
+          html += `<div class="border-t border-slate-100 bg-slate-50 p-3 flex flex-col gap-2">`;
+          unit.items.forEach(item => {
+            const sorted = getSortedCount(unit.unitId, item.code, item.service);
+            const done = sorted >= item.qty;
+            html += `
+              <div class="bg-white rounded-xl p-2.5 border ${done ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200'} flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <button onclick="runDemoCode('${item.code}')" class="font-mono font-black text-xs bg-blue-50 text-ikeaBlue px-2 py-0.5 rounded border border-blue-200 hover:bg-ikeaBlue hover:text-white transition-colors">
+                      ${item.code}
+                    </button>
+                    <span class="text-[11px] font-bold px-1.5 py-0.5 rounded ${item.service === 'A' ? 'bg-blue-100 text-ikeaBlue' : 'bg-amber-100 text-amber-800'}">
+                      Svc ${item.service}
+                    </span>
+                    <span class="text-xs font-extrabold text-slate-700">Qty: ${item.qty}</span>
+                  </div>
+                  <div class="text-xs text-slate-600 mt-1 truncate">${item.desc}</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${sorted > 0 ? `
+                    <button onclick="adjustSortedCount('${unit.unitId}', '${item.code}', '${item.service}', -1, ${item.qty})" class="w-8 h-9 rounded-lg bg-slate-200 font-black text-slate-700">−</button>
+                  ` : ''}
+                  <button onclick="adjustSortedCount('${unit.unitId}', '${item.code}', '${item.service}', 1, ${item.qty})" ${done ? 'disabled' : ''} class="h-9 px-2.5 rounded-lg font-extrabold text-xs ${done ? 'bg-emerald-600 text-white' : 'bg-ikeaBlue text-white'}">
+                    ${done ? '✓' : `+1 (${sorted}/${item.qty})`}
+                  </button>
+                </div>
+              </div>
+            `;
+          });
+          html += `</div>`;
+        }
+
+        html += `</div>`;
+      });
+
+      container.innerHTML = html || `<div class="text-center text-xs text-slate-500 py-8">No cabinet piles match this filter.</div>`;
+    }
+
+    // =========================================================================
+    // 9. RENDERING "ALL ARTICLE CODES" TAB
+    // =========================================================================
+    function renderArticlesView() {
+      const container = document.getElementById('articlesListContainer');
+      const term = (document.getElementById('articleFilterInput').value || '').toLowerCase().trim();
+      const termDigits = normalizeDigits(term);
+
+      // Aggregate by article code
+      const map = {};
+      orderData.forEach(unit => {
+        unit.items.forEach(item => {
+          if (!map[item.code]) {
+            map[item.code] = {
+              code: item.code,
+              desc: item.desc,
+              totalQty: 0,
+              totalSorted: 0,
+              units: []
+            };
+          }
+          map[item.code].totalQty += item.qty;
+          map[item.code].totalSorted += Math.min(item.qty, getSortedCount(unit.unitId, item.code, item.service));
+          map[item.code].units.push(`${unit.unitHeader} - ${item.qty}`);
+        });
+      });
+
+      const list = Object.values(map).sort((a, b) => a.code.localeCompare(b.code));
+      let html = '';
+
+      list.forEach(entry => {
+        if (term) {
+          const matchCode = termDigits && normalizeDigits(entry.code).includes(termDigits);
+          const matchText = entry.code.toLowerCase().includes(term) ||
+                            entry.desc.toLowerCase().includes(term) ||
+                            entry.units.some(u => u.toLowerCase().includes(term));
+          if (!matchCode && !matchText) return;
+        }
+
+        const isDone = entry.totalSorted >= entry.totalQty;
+        html += `
+          <div onclick="runDemoCode('${entry.code}')" class="cursor-pointer bg-white hover:border-ikeaBlue rounded-2xl p-3.5 border ${isDone ? 'border-emerald-400 bg-emerald-50/30' : 'border-slate-200'} shadow-sm transition-all">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono font-black text-sm text-ikeaBlue bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-200">
+                ${entry.code}
+              </span>
+              <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">
+                ${entry.totalSorted} / ${entry.totalQty} sorted
+              </span>
+            </div>
+            <div class="text-xs font-bold text-slate-800 mt-1.5">${entry.desc}</div>
+            <div class="mt-2 flex flex-col gap-1 border-t border-slate-100 pt-2">
+              ${entry.units.map(u => `<div class="text-xs font-semibold text-slate-600">• ${u}</div>`).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html || `<div class="text-center text-xs text-slate-500 py-8">No matching article codes.</div>`;
+    }
+
+    // =========================================================================
+    // 10. TAB SWITCHING & DATA MANAGEMENT
+    // =========================================================================
+    function switchTab(tabName) {
+      ['scan', 'units', 'articles', 'data'].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const btnEl = document.getElementById(`tab-${t}`);
+        if (t === tabName) {
+          viewEl.classList.remove('hidden');
+          viewEl.classList.add('flex');
+          btnEl.classList.add('bg-ikeaBlue', 'text-white', 'shadow-sm');
+          btnEl.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        } else {
+          viewEl.classList.add('hidden');
+          viewEl.classList.remove('flex');
+          btnEl.classList.remove('bg-ikeaBlue', 'text-white', 'shadow-sm');
+          btnEl.classList.add('text-slate-600', 'hover:bg-slate-100');
+        }
+      });
+
+      if (tabName !== 'scan' && isCameraActive) {
+        stopCamera();
+      }
+      if (tabName === 'units') renderUnitsView();
+      if (tabName === 'articles') renderArticlesView();
+      if (tabName === 'data') {
+        document.getElementById('jsonEditor').value = JSON.stringify(orderData, null, 2);
+      }
+    }
+
+    function promptReset() {
+      document.getElementById('resetConfirmBox').classList.remove('hidden');
+    }
+
+    function cancelReset() {
+      document.getElementById('resetConfirmBox').classList.add('hidden');
+    }
+
+    function confirmReset() {
+      progressMap = {};
+      saveProgress();
+      cancelReset();
+      refreshAllViews();
+      showToast('All sorting progress cleared');
+    }
+
+    function exportProgress() {
+      const lines = ['IKEA Order #235112486 Sorting Summary:'];
+      orderData.forEach(unit => {
+        let uNeed = 0, uHave = 0;
+        unit.items.forEach(i => {
+          uNeed += i.qty;
+          uHave += Math.min(i.qty, getSortedCount(unit.unitId, i.code, i.service));
+        });
+        lines.push(`${uHave === uNeed ? '[DONE]' : `[${uHave}/${uNeed}]`} ${unit.unitHeader}`);
+      });
+
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Summary copied to clipboard!');
+      } catch (e) {
+        showToast('Could not copy summary');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function saveCustomJson() {
+      try {
+        const parsed = JSON.parse(document.getElementById('jsonEditor').value);
+        if (!Array.isArray(parsed)) throw new Error('Root must be an array');
+        orderData = parsed;
+        localStorage.setItem(STORAGE_KEY_ORDER, JSON.stringify(orderData));
+        refreshAllViews();
+        showToast('Custom order JSON saved!');
+      } catch (e) {
+        showToast('Invalid JSON format: ' + e.message);
+      }
+    }
+
+    function restoreDefaultBill() {
+      orderData = structuredClone(DEFAULT_ORDER_DATA);
+      localStorage.removeItem(STORAGE_KEY_ORDER);
+      document.getElementById('jsonEditor').value = JSON.stringify(orderData, null, 2);
+      refreshAllViews();
+      showToast('Restored Order #235112486');
+    }
+
+    function refreshAllViews() {
+      updateGlobalProgress();
+      renderScanResults();
+      renderUnitsView();
+      renderArticlesView();
+    }
+
+    // =========================================================================
+    // 11. INITIALIZE APP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      refreshAllViews();
+    });
+  </script>
+</body>
+</html>
