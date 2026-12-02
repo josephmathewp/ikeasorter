@@ -12,7 +12,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <!-- HTML5 QRCode & Barcode Scanner Library -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- PDF.js for Client-Side IKEA Order Confirmation Parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
     tailwind.config = {
       theme: {
         extend: {
@@ -36,13 +41,23 @@
       -webkit-tap-highlight-color: transparent;
       background-color: #F4F5F7;
     }
-    #reader video {
-      border-radius: 0.75rem !important;
-      object-fit: cover !important;
-    }
-    /* Hide default html5-qrcode ugly borders/icons where needed */
     #reader {
       border: none !important;
+      height: 120px !important;
+      max-height: 120px !important;
+      overflow: hidden !important;
+    }
+    #reader video {
+      border-radius: 0.65rem !important;
+      object-fit: cover !important;
+      height: 120px !important;
+      max-height: 120px !important;
+      width: 100% !important;
+    }
+    /* Hide scanner dashboard text/borders injected by html5-qrcode */
+    #reader__dashboard,
+    #reader__header_message {
+      display: none !important;
     }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
@@ -53,164 +68,152 @@
     }
   </style>
 </head>
-<body class="text-slate-900 min-h-screen flex flex-col pb-20">
+<body class="text-slate-900 min-h-screen flex flex-col pb-4">
 
-  <!-- Top IKEA Header -->
+  <!-- Compact Sticky IKEA Header with Navigation -->
   <header class="bg-ikeaBlue text-white sticky top-0 z-30 shadow-md">
-    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="bg-ikeaYellow text-ikeaBlue font-black tracking-tighter text-base px-2.5 py-1 rounded-full shadow-sm select-none">
+    <div class="max-w-2xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="bg-ikeaYellow text-ikeaBlue font-black tracking-tighter text-xs px-2 py-0.5 rounded-full shadow-sm select-none shrink-0">
           IKEA
         </div>
-        <div>
-          <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-tight">Package Sorter</h1>
-          <p class="text-[11px] text-blue-100 font-medium">Order #235112486 • Marsden Park</p>
+        <div class="min-w-0">
+          <h1 class="font-extrabold text-sm leading-tight tracking-tight truncate">Package Sorter</h1>
+          <p id="headerOrderNumber" class="text-[10px] text-blue-100 font-medium truncate">#235112486</p>
         </div>
       </div>
 
+      <!-- Compact Header Tabs -->
+      <nav class="flex items-center gap-1 bg-ikeaBlueDark/80 p-1 rounded-xl border border-blue-400/20">
+        <button onclick="switchTab('scan')" id="tab-scan" class="tab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all bg-ikeaYellow text-slate-900 shadow-sm">
+          Scan
+        </button>
+        <button onclick="switchTab('units')" id="tab-units" class="tab-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-blue-100 hover:bg-white/10">
+          Cabinets
+        </button>
+        <button onclick="switchTab('articles')" id="tab-articles" class="tab-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-blue-100 hover:bg-white/10">
+          Codes
+        </button>
+        <button onclick="switchTab('data')" id="tab-data" class="tab-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-blue-100 hover:bg-white/10">
+          Manage
+        </button>
+      </nav>
+
       <!-- Overall Progress Pill -->
-      <div class="flex items-center gap-2">
-        <div class="bg-ikeaBlueDark border border-blue-400/30 rounded-xl px-3 py-1.5 text-right">
-          <div class="text-[10px] uppercase tracking-wider text-blue-200 font-semibold">Sorted</div>
-          <div id="globalProgressText" class="text-sm font-extrabold text-ikeaYellow leading-none">0 / 159</div>
-        </div>
+      <div class="bg-ikeaBlueDark border border-blue-400/30 rounded-lg px-2 py-1 text-right shrink-0">
+        <div id="globalProgressText" class="text-xs font-extrabold text-ikeaYellow leading-none">0/159</div>
       </div>
     </div>
 
     <!-- Thin Progress Bar -->
-    <div class="w-full h-1.5 bg-ikeaBlueDark">
+    <div class="w-full h-1 bg-ikeaBlueDark">
       <div id="globalProgressBar" class="h-full bg-ikeaYellow transition-all duration-300" style="width: 0%"></div>
     </div>
   </header>
 
   <!-- Main Container -->
-  <main class="max-w-2xl w-full mx-auto px-3 sm:px-4 pt-3 flex-1 flex flex-col gap-3">
+  <main class="max-w-2xl w-full mx-auto px-2.5 sm:px-4 pt-2 flex-1 flex flex-col gap-2">
 
-    <!-- Navigation Tabs -->
-    <nav class="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80">
-      <button onclick="switchTab('scan')" id="tab-scan" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-ikeaBlue text-white shadow-sm flex flex-col sm:flex-row items-center justify-center gap-1">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/></svg>
-        <span>Scan / Find</span>
-      </button>
-      <button onclick="switchTab('units')" id="tab-units" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100 flex flex-col sm:flex-row items-center justify-center gap-1">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-        <span>By Cabinet</span>
-      </button>
-      <button onclick="switchTab('articles')" id="tab-articles" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100 flex flex-col sm:flex-row items-center justify-center gap-1">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
-        <span>All Codes</span>
-      </button>
-      <button onclick="switchTab('data')" id="tab-data" class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-slate-100 flex flex-col sm:flex-row items-center justify-center gap-1">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-        <span>Manage</span>
-      </button>
-    </nav>
-
-    <!-- ==================== TAB 1: SCAN & INSTANT SEARCH ==================== -->
-    <section id="view-scan" class="flex flex-col gap-3">
+    <!-- ==================== TAB 1: SINGLE-SCREEN SCAN -> RESULTS -> KEYPAD ==================== -->
+    <section id="view-scan" class="flex flex-col gap-2">
       
-      <!-- Scanner & Search Card -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90">
-        <!-- Camera Scanner Toggle Button -->
-        <div class="flex gap-2 mb-3">
-          <button id="toggleCameraBtn" onclick="toggleCamera()" class="flex-1 bg-ikeaBlue hover:bg-ikeaBlueDark active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl shadow-sm flex items-center justify-center gap-2.5 transition-all text-base">
-            <svg class="w-6 h-6 text-ikeaYellow" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <!-- 1. TOP SECTION: SLIM COMPACT CAMERA SCANNER STRIP -->
+      <div class="bg-white rounded-xl p-2 shadow-sm border border-slate-200/90">
+        <div class="flex items-center justify-between gap-2">
+          <button id="toggleCameraBtn" onclick="toggleCamera()" class="flex-1 bg-ikeaBlue hover:bg-ikeaBlueDark active:scale-[0.99] text-white font-bold py-2 px-3 rounded-lg shadow-sm flex items-center justify-center gap-2 transition-all text-xs sm:text-sm">
+            <svg class="w-4 h-4 text-ikeaYellow shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
             </svg>
-            <span id="cameraBtnText">Scan Box Barcode</span>
+            <span id="cameraBtnText">Start Camera Scanner</span>
           </button>
 
-          <button onclick="toggleKeypad()" id="keypadToggleBtn" title="Toggle On-Screen Keypad" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3.5 rounded-xl border border-slate-200 flex items-center justify-center transition-all">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
-            </svg>
+          <!-- Quick Demo Test Pill -->
+          <button onclick="runDemoCode('502.708.86')" class="bg-ikeaYellow hover:bg-ikeaYellowDark active:scale-95 text-slate-900 font-extrabold text-[11px] px-2.5 py-2 rounded-lg shadow-sm transition-all shrink-0">
+            ⚡ 502.708.86
           </button>
         </div>
 
-        <!-- Live Camera Container (Hidden by default) -->
-        <div id="cameraWrapper" class="hidden mb-3 bg-slate-900 rounded-xl p-2 relative overflow-hidden">
-          <div id="reader" class="w-full overflow-hidden rounded-lg"></div>
-          <div class="mt-2 flex items-center justify-between text-xs text-slate-300 px-1">
-            <span>Point camera at the barcode on the IKEA box</span>
-            <button onclick="stopCamera()" class="text-ikeaYellow font-bold underline">Close</button>
+        <!-- Compact 120px Live Camera Box (Directly inside top strip) -->
+        <div id="cameraWrapper" class="hidden mt-2 bg-slate-950 rounded-lg p-1.5 relative overflow-hidden">
+          <div id="reader" class="w-full h-[120px] max-h-[120px] overflow-hidden rounded-md"></div>
+          <div class="mt-1 flex items-center justify-between text-[10px] text-slate-300 px-1">
+            <span>Align IKEA box barcode inside frame</span>
+            <button onclick="stopCamera()" class="text-ikeaYellow font-bold underline">Stop</button>
           </div>
-          <div id="cameraError" class="hidden mt-2 p-2.5 bg-red-500/20 border border-red-400 text-red-100 text-xs rounded-lg"></div>
+          <div id="cameraError" class="hidden mt-1.5 p-2 bg-red-500/20 border border-red-400 text-red-100 text-[11px] rounded-md"></div>
         </div>
+      </div>
 
-        <!-- Article Number Search Input -->
-        <div class="relative">
-          <label for="articleInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-            Type Article No. (e.g. 502.708.86 or last 3–4 digits)
-          </label>
-          <div class="relative flex items-center">
+      <!-- 2. MIDDLE SECTION: MATCHED CABINET PILES (IMMEDIATELY BELOW CAMERA) -->
+      <div id="scanResultsContainer" class="flex flex-col gap-2">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- 3. BOTTOM SECTION: FORMATTED INPUT & ERGONOMIC NUMERIC KEYPAD -->
+      <div class="bg-white rounded-xl p-2.5 shadow-sm border border-slate-200/90">
+        <!-- Formatted xxx.xxx.xx Display Bar -->
+        <div class="flex items-center gap-2 mb-2">
+          <div class="relative flex-1 flex items-center">
             <input
               type="text"
               id="articleInput"
-              inputmode="numeric"
+              inputmode="none"
+              readonly
               autocomplete="off"
-              placeholder="502.708.86"
+              placeholder="xxx.xxx.xx"
+              onclick="this.removeAttribute('readonly'); this.setAttribute('inputmode', 'numeric');"
               oninput="handleSearchInput(this.value)"
-              class="w-full text-2xl sm:text-3xl font-black tracking-wider text-ikeaBlue bg-slate-50 border-2 border-slate-300 focus:border-ikeaBlue focus:bg-white rounded-xl pl-4 pr-12 py-3 outline-none transition-all placeholder:text-slate-300"
+              class="w-full text-xl sm:text-2xl font-black tracking-wider text-ikeaBlue bg-slate-50 border-2 border-slate-300 focus:border-ikeaBlue focus:bg-white rounded-lg pl-3 pr-9 py-1.5 outline-none transition-all placeholder:text-slate-300"
             />
             <button
               id="clearInputBtn"
               onclick="clearSearch()"
-              class="hidden absolute right-3 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-full w-8 h-8 flex items-center justify-center font-bold text-lg"
+              class="hidden absolute right-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-full w-6 h-6 flex items-center justify-center font-bold text-sm"
               aria-label="Clear search"
             >
               &times;
             </button>
           </div>
-        </div>
 
-        <!-- Quick Demo & Recent Pills -->
-        <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <button onclick="runDemoCode('502.708.86')" class="bg-ikeaYellow hover:bg-ikeaYellowDark active:scale-95 text-slate-900 font-extrabold text-xs px-3 py-1.5 rounded-full shadow-sm transition-all flex items-center gap-1">
-            <span>⚡ Test with 502.708.86</span>
-          </button>
-          <button onclick="runDemoCode('605.248.83')" class="bg-blue-50 hover:bg-blue-100 text-ikeaBlue font-bold text-xs px-2.5 py-1.5 rounded-full border border-blue-200 transition-all">
-            605.248.83 (Hinges)
-          </button>
-          <button onclick="runDemoCode('402.711.17')" class="bg-blue-50 hover:bg-blue-100 text-ikeaBlue font-bold text-xs px-2.5 py-1.5 rounded-full border border-blue-200 transition-all">
-            402.711.17 (Glass)
+          <button onclick="toggleKeypad()" id="keypadToggleBtn" title="Show/Hide Keypad" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-2 rounded-lg border border-slate-200 text-xs flex items-center gap-1 shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+            </svg>
+            <span>Keys</span>
           </button>
         </div>
 
-        <!-- Big Garage-Friendly On-Screen Numeric Keypad (Collapsible) -->
-        <div id="numericKeypad" class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2">
-          <button onclick="keypadPress('1')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">1</button>
-          <button onclick="keypadPress('2')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">2</button>
-          <button onclick="keypadPress('3')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">3</button>
-          <button onclick="keypadPress('4')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">4</button>
-          <button onclick="keypadPress('5')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">5</button>
-          <button onclick="keypadPress('6')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">6</button>
-          <button onclick="keypadPress('7')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">7</button>
-          <button onclick="keypadPress('8')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">8</button>
-          <button onclick="keypadPress('9')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">9</button>
-          <button onclick="clearSearch()" class="bg-red-50 hover:bg-red-100 text-red-700 font-bold text-sm py-3 rounded-xl transition-colors">CLEAR</button>
-          <button onclick="keypadPress('0')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-xl py-3 rounded-xl transition-colors">0</button>
-          <button onclick="keypadBackspace()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-lg py-3 rounded-xl transition-colors flex items-center justify-center" aria-label="Backspace">
+        <!-- Compact Touch Numeric Keypad -->
+        <div id="numericKeypad" class="grid grid-cols-3 gap-1.5">
+          <button onclick="keypadPress('1')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">1</button>
+          <button onclick="keypadPress('2')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">2</button>
+          <button onclick="keypadPress('3')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">3</button>
+          <button onclick="keypadPress('4')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">4</button>
+          <button onclick="keypadPress('5')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">5</button>
+          <button onclick="keypadPress('6')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">6</button>
+          <button onclick="keypadPress('7')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">7</button>
+          <button onclick="keypadPress('8')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">8</button>
+          <button onclick="keypadPress('9')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">9</button>
+          <button onclick="clearSearch()" class="bg-red-50 hover:bg-red-100 active:bg-red-200 text-red-700 font-extrabold text-xs py-2.5 rounded-lg transition-colors select-none">CLEAR</button>
+          <button onclick="keypadPress('0')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">0</button>
+          <button onclick="keypadBackspace()" class="bg-amber-50 hover:bg-amber-100 active:bg-amber-200 text-amber-800 font-extrabold text-base py-2.5 rounded-lg transition-colors flex items-center justify-center select-none" aria-label="Backspace">
             ⌫
           </button>
         </div>
       </div>
 
-      <!-- LIVE RESULTS AREA -->
-      <div id="scanResultsContainer" class="flex flex-col gap-3">
-        <!-- Populated dynamically by JS -->
-      </div>
     </section>
 
     <!-- ==================== TAB 2: BROWSE BY CABINET / UNIT ==================== -->
     <section id="view-units" class="hidden flex-col gap-3">
       <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h2 class="font-extrabold text-base text-slate-800">All Cabinet Units & Sections (29)</h2>
+          <h2 id="unitsTabHeading" class="font-extrabold text-base text-slate-800">All Cabinet Units & Sections (29)</h2>
           <p class="text-xs text-slate-500">Tap any cabinet pile to inspect items or mark packages sorted</p>
         </div>
         <select id="unitFilter" onchange="renderUnitsView()" class="bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 outline-none">
-          <option value="all">Show All (29)</option>
+          <option id="unitFilterAllOption" value="all">Show All (29)</option>
           <option value="incomplete">Incomplete Piles Only</option>
           <option value="complete">Completed Piles Only</option>
         </select>
@@ -234,18 +237,69 @@
 
     <!-- ==================== TAB 4: DATA MANAGEMENT & RESET ==================== -->
     <section id="view-data" class="hidden flex-col gap-3">
+      <!-- Upload IKEA Order Confirmation PDF Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-ikeaBlue">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="inline-block bg-ikeaYellow text-slate-900 font-black text-[10px] uppercase px-2 py-0.5 rounded mb-1">PDF Bill Importer</span>
+            <h2 class="font-extrabold text-base text-slate-900">Upload IKEA Order Confirmation PDF</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Select any IKEA Order Confirmation PDF on your phone. Parsed 100% locally in your browser.</p>
+          </div>
+        </div>
+
+        <!-- Mode Toggle: Replace vs Merge -->
+        <div class="mt-3 grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <label class="cursor-pointer">
+            <input type="radio" name="pdfImportMode" value="replace" checked class="peer sr-only" />
+            <div class="text-center py-2 px-2 rounded-lg text-xs font-extrabold text-slate-600 peer-checked:bg-ikeaBlue peer-checked:text-white peer-checked:shadow-sm transition-all">
+              Replace Current Order
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="pdfImportMode" value="merge" class="peer sr-only" />
+            <div class="text-center py-2 px-2 rounded-lg text-xs font-extrabold text-slate-600 peer-checked:bg-ikeaBlue peer-checked:text-white peer-checked:shadow-sm transition-all">
+              Merge / Add to Order
+            </div>
+          </label>
+        </div>
+
+        <!-- Prominent File Input Trigger -->
+        <div class="mt-3 flex flex-col sm:flex-row gap-2">
+          <label for="pdfFileInput" class="flex-1 cursor-pointer bg-ikeaYellow hover:bg-ikeaYellowDark active:scale-[0.99] text-slate-900 font-black text-xs sm:text-sm py-3 px-4 rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all">
+            <svg class="w-5 h-5 text-ikeaBlue shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            <span>Upload IKEA PDF Bill</span>
+          </label>
+          <input
+            type="file"
+            id="pdfFileInput"
+            accept=".pdf,application/pdf"
+            onchange="handlePdfUpload(event)"
+            class="hidden"
+          />
+
+          <button onclick="restoreDefaultBill()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-extrabold text-xs px-3.5 py-3 rounded-xl transition-colors">
+            Restore Default Order (235112486)
+          </button>
+        </div>
+
+        <!-- PDF Parsing Status Banner -->
+        <div id="pdfStatusBanner" class="hidden mt-3 p-3 rounded-xl text-xs font-bold border"></div>
+      </div>
+
       <!-- Delivery Split Summary Card -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-        <h2 class="font-extrabold text-base text-slate-800 mb-2">Delivery Split Reference (Bill 235112486)</h2>
+        <h2 id="deliverySummaryHeading" class="font-extrabold text-base text-slate-800 mb-2">Delivery Split Reference (Bill #235112486)</h2>
         <div class="grid grid-cols-2 gap-2.5 text-xs">
           <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
-            <div class="font-black text-amber-800 uppercase">Service B (18/11/26)</div>
-            <div class="text-slate-700 mt-1 font-semibold">178 packages • 803.09 kg</div>
+            <div class="font-black text-amber-800 uppercase">Service B</div>
+            <div class="text-slate-700 mt-1 font-semibold">Primary Delivery</div>
             <div class="text-slate-500 mt-0.5">Main frames, doors & rails</div>
           </div>
           <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
-            <div class="font-black text-ikeaBlue uppercase">Service A (25/11/26)</div>
-            <div class="text-slate-700 mt-1 font-semibold">44 packages • 209.88 kg</div>
+            <div class="font-black text-ikeaBlue uppercase">Service A</div>
+            <div class="text-slate-700 mt-1 font-semibold">Secondary Delivery</div>
             <div class="text-slate-500 mt-0.5">Cover panels, plinths, glass sides</div>
           </div>
         </div>
@@ -280,7 +334,7 @@
         <textarea id="jsonEditor" rows="6" class="w-full font-mono text-xs bg-slate-50 border border-slate-300 rounded-xl p-2.5 outline-none focus:border-ikeaBlue"></textarea>
         <div class="mt-2 flex gap-2">
           <button onclick="saveCustomJson()" class="bg-slate-800 text-white font-bold text-xs px-4 py-2 rounded-xl">Apply JSON</button>
-          <button onclick="restoreDefaultBill()" class="bg-slate-100 text-slate-700 font-bold text-xs px-4 py-2 rounded-xl border border-slate-300">Restore Bill #235112486</button>
+          <button onclick="restoreDefaultBill()" class="bg-slate-100 text-slate-700 font-bold text-xs px-4 py-2 rounded-xl border border-slate-300">Restore Default Order (235112486)</button>
         </div>
       </div>
     </section>
@@ -600,10 +654,13 @@
     // =========================================================================
     // 2. STATE & STORAGE MANAGEMENT
     // =========================================================================
+    const DEFAULT_ORDER_NUMBER = '235112486';
     const STORAGE_KEY_ORDER = 'ikea_sorter_order_235112486_v1';
+    const STORAGE_KEY_ORDER_NUM = 'ikea_sorter_order_num_v1';
     const STORAGE_KEY_PROGRESS = 'ikea_sorter_progress_235112486_v1';
 
     let orderData = [];
+    let currentOrderNumber = DEFAULT_ORDER_NUMBER;
     let progressMap = {}; // key: `${unitId}::${code}::${service}` -> number sorted
     let currentSearchDigits = '';
     let html5QrcodeScanner = null;
@@ -620,11 +677,34 @@
       }
 
       try {
+        const savedOrderNum = localStorage.getItem(STORAGE_KEY_ORDER_NUM);
+        currentOrderNumber = savedOrderNum || DEFAULT_ORDER_NUMBER;
+      } catch (e) {
+        currentOrderNumber = DEFAULT_ORDER_NUMBER;
+      }
+
+      try {
         const savedProgress = localStorage.getItem(STORAGE_KEY_PROGRESS);
         progressMap = savedProgress ? JSON.parse(savedProgress) : {};
       } catch (e) {
         progressMap = {};
       }
+    }
+
+    function updateOrderMetadataUI() {
+      const displayNum = currentOrderNumber || DEFAULT_ORDER_NUMBER;
+      const headerEl = document.getElementById('headerOrderNumber');
+      if (headerEl) headerEl.textContent = `#${displayNum}`;
+
+      const deliveryHeading = document.getElementById('deliverySummaryHeading');
+      if (deliveryHeading) deliveryHeading.textContent = `Delivery Split Reference (Bill #${displayNum})`;
+
+      const count = orderData.length;
+      const unitsHeading = document.getElementById('unitsTabHeading');
+      if (unitsHeading) unitsHeading.textContent = `All Cabinet Units & Sections (${count})`;
+
+      const filterAllOpt = document.getElementById('unitFilterAllOption');
+      if (filterAllOpt) filterAllOpt.textContent = `Show All (${count})`;
     }
 
     function saveProgress() {
@@ -666,7 +746,7 @@
         });
       });
 
-      document.getElementById('globalProgressText').textContent = `${totalSorted} / ${totalNeeded}`;
+      document.getElementById('globalProgressText').textContent = `${totalSorted}/${totalNeeded}`;
       const pct = totalNeeded > 0 ? Math.round((totalSorted / totalNeeded) * 100) : 0;
       document.getElementById('globalProgressBar').style.width = `${pct}%`;
     }
@@ -825,8 +905,7 @@
           { facingMode: "environment" },
           {
             fps: 12,
-            qrbox: { width: 260, height: 130 },
-            aspectRatio: 1.777
+            qrbox: { width: 240, height: 85 }
           },
           (decodedText) => {
             const now = Date.now();
@@ -850,10 +929,10 @@
         isCameraActive = true;
         btnText.textContent = "Stop Camera Scanner";
       } catch (err) {
-        errBox.textContent = "Camera unavailable or permission denied. You can still type the 8-digit code or last 3–4 digits below!";
+        errBox.textContent = "Camera unavailable or permission denied. Tap digits on the keypad below!";
         errBox.classList.remove('hidden');
         isCameraActive = false;
-        btnText.textContent = "Scan Box Barcode";
+        btnText.textContent = "Start Camera Scanner";
       }
     }
 
@@ -869,11 +948,11 @@
       }
       isCameraActive = false;
       wrapper.classList.add('hidden');
-      btnText.textContent = "Scan Box Barcode";
+      btnText.textContent = "Start Camera Scanner";
     }
 
     // =========================================================================
-    // 7. RENDERING SCAN RESULTS (EXACT USER FORMAT HIGHLIGHTED)
+    // 7. RENDERING SCAN RESULTS (COMPACT, IMMEDIATELY BELOW CAMERA)
     // =========================================================================
     function renderScanResults() {
       const container = document.getElementById('scanResultsContainer');
@@ -881,15 +960,10 @@
 
       if (!query) {
         container.innerHTML = `
-          <div class="bg-white rounded-2xl p-6 text-center border border-dashed border-slate-300">
-            <div class="w-12 h-12 bg-blue-50 text-ikeaBlue rounded-full flex items-center justify-center mx-auto mb-2.5">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-              </svg>
-            </div>
-            <h3 class="font-extrabold text-slate-800 text-base">Ready to Sort IKEA Boxes</h3>
-            <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto leading-relaxed">
-              Scan any barcode or tap the digits of the article number (e.g., <span class="font-bold text-slate-700">502.708.86</span> or just <span class="font-bold text-slate-700">0886</span>) to immediately see which cabinet pile it belongs to.
+          <div class="bg-white rounded-xl px-3 py-2.5 text-center border border-dashed border-slate-300">
+            <div class="font-extrabold text-slate-800 text-xs sm:text-sm">Scan a box or tap article digits below</div>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+              Matched cabinet piles appear right here without scrolling.
             </p>
           </div>
         `;
@@ -918,9 +992,9 @@
 
       if (matches.length === 0) {
         container.innerHTML = `
-          <div class="bg-red-50 border-2 border-red-200 rounded-2xl p-5 text-center">
-            <div class="text-red-700 font-black text-base">No Match Found for "${formatIkeaCode(query)}"</div>
-            <p class="text-xs text-red-600 mt-1">Double-check the 8-digit article number on the package label.</p>
+          <div class="bg-red-50 border border-red-200 rounded-xl p-3 text-center">
+            <div class="text-red-700 font-black text-sm">No Match Found for "${formatIkeaCode(query)}"</div>
+            <p class="text-[11px] text-red-600 mt-0.5">Check the 8-digit article number on the IKEA label.</p>
           </div>
         `;
         return;
@@ -945,31 +1019,24 @@
         const sortedForArticle = group.assignments.reduce((sum, a) => sum + getSortedCount(a.unitId, a.code, a.service), 0);
 
         html += `
-          <div class="bg-white rounded-2xl shadow-md border-2 border-ikeaBlue overflow-hidden">
-            <!-- Article Header Banner -->
-            <div class="bg-ikeaBlue text-white px-4 py-3 flex items-center justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="bg-ikeaYellow text-slate-900 font-black text-base sm:text-lg px-2.5 py-0.5 rounded-lg tracking-wider">
+          <div class="bg-white rounded-xl shadow-sm border-2 border-ikeaBlue overflow-hidden">
+            <!-- Compact Article Header Banner -->
+            <div class="bg-ikeaBlue text-white px-3 py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="bg-ikeaYellow text-slate-900 font-black text-xs sm:text-sm px-2 py-0.5 rounded tracking-wider shrink-0">
                     ${group.code}
                   </span>
-                  <span class="text-xs font-bold bg-white/15 px-2 py-0.5 rounded-md">
-                    Total Order Qty: ${totalForArticle}
-                  </span>
+                  <span class="text-[11px] font-semibold text-blue-100 truncate">${group.desc}</span>
                 </div>
-                <p class="text-xs sm:text-sm font-semibold text-blue-100 mt-1">${group.desc}</p>
               </div>
               <div class="text-right shrink-0">
-                <div class="text-[10px] uppercase text-blue-200 font-bold">Sorted</div>
-                <div class="text-base font-black text-ikeaYellow">${sortedForArticle}/${totalForArticle}</div>
+                <span class="text-xs font-black text-ikeaYellow">${sortedForArticle}/${totalForArticle}</span>
               </div>
             </div>
 
-            <!-- Exact Unit Assignments List -->
-            <div class="p-3 sm:p-4 flex flex-col gap-2.5 bg-slate-50/70">
-              <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                Belongs to ${group.assignments.length} Cabinet ${group.assignments.length === 1 ? 'Unit' : 'Units'}:
-              </div>
+            <!-- Compact Matched Cabinet Assignments List -->
+            <div class="p-2 flex flex-col gap-1.5 bg-slate-50/80">
         `;
 
         group.assignments.forEach(assign => {
@@ -978,42 +1045,42 @@
           const exactLine = `${assign.unitHeader} - ${assign.qty}`;
 
           html += `
-            <div class="rounded-xl p-3.5 border-2 transition-all ${
+            <div class="rounded-lg p-2.5 border transition-all ${
               isComplete
-                ? 'bg-emerald-50 border-emerald-500 shadow-sm'
+                ? 'bg-emerald-50 border-emerald-500'
                 : 'bg-white border-slate-200 shadow-sm'
             }">
-              <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center justify-between gap-2">
                 <div class="flex-1 min-w-0">
                   <!-- EXACT REQUIRED OUTPUT FORMAT -->
-                  <div class="text-base sm:text-lg font-black leading-snug ${
+                  <div class="text-sm sm:text-base font-black leading-snug ${
                     isComplete ? 'text-emerald-900' : 'text-slate-900'
                   }">
                     ${exactLine}
                   </div>
                   
-                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                  <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${
                       assign.service === 'A'
                         ? 'bg-blue-100 text-ikeaBlue'
                         : 'bg-amber-100 text-amber-900'
                     }">
-                      Delivery ${assign.service}
+                      Svc ${assign.service}
                     </span>
-                    <span class="text-xs font-bold ${
+                    <span class="text-[11px] font-bold ${
                       isComplete ? 'text-emerald-700' : 'text-slate-600'
                     }">
-                      ${isComplete ? '✓ Pile Complete' : `Needs ${assign.qty - sorted} more`} (${sorted} / ${assign.qty} sorted)
+                      ${isComplete ? '✓ Complete' : `${assign.qty - sorted} left`} (${sorted}/${assign.qty})
                     </span>
                   </div>
                 </div>
 
                 <!-- Touch-friendly +1 / -1 Controls -->
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-1 shrink-0">
                   ${sorted > 0 ? `
                     <button
                       onclick="adjustSortedCount('${assign.unitId}', '${assign.code}', '${assign.service}', -1, ${assign.qty})"
-                      class="w-10 h-11 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-lg flex items-center justify-center active:scale-95 transition-transform"
+                      class="w-8 h-9 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-base flex items-center justify-center active:scale-95 transition-transform"
                       title="Undo 1"
                     >
                       −
@@ -1022,7 +1089,7 @@
                   <button
                     onclick="adjustSortedCount('${assign.unitId}', '${assign.code}', '${assign.service}', 1, ${assign.qty})"
                     ${isComplete ? 'disabled' : ''}
-                    class="h-11 px-3.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-sm transition-all active:scale-95 ${
+                    class="h-9 px-2.5 rounded-lg font-extrabold text-xs flex items-center justify-center gap-1 shadow-sm transition-all active:scale-95 ${
                       isComplete
                         ? 'bg-emerald-600 text-white cursor-default'
                         : 'bg-ikeaBlue hover:bg-ikeaBlueDark text-white'
@@ -1062,6 +1129,7 @@
     function renderUnitsView() {
       const container = document.getElementById('unitsListContainer');
       const filter = document.getElementById('unitFilter').value;
+      updateOrderMetadataUI();
       let html = '';
 
       orderData.forEach(unit => {
@@ -1213,13 +1281,13 @@
         if (t === tabName) {
           viewEl.classList.remove('hidden');
           viewEl.classList.add('flex');
-          btnEl.classList.add('bg-ikeaBlue', 'text-white', 'shadow-sm');
-          btnEl.classList.remove('text-slate-600', 'hover:bg-slate-100');
+          btnEl.classList.add('bg-ikeaYellow', 'text-slate-900', 'shadow-sm', 'font-extrabold');
+          btnEl.classList.remove('text-blue-100', 'hover:bg-white/10', 'font-bold');
         } else {
           viewEl.classList.add('hidden');
           viewEl.classList.remove('flex');
-          btnEl.classList.remove('bg-ikeaBlue', 'text-white', 'shadow-sm');
-          btnEl.classList.add('text-slate-600', 'hover:bg-slate-100');
+          btnEl.classList.remove('bg-ikeaYellow', 'text-slate-900', 'shadow-sm', 'font-extrabold');
+          btnEl.classList.add('text-blue-100', 'hover:bg-white/10', 'font-bold');
         }
       });
 
@@ -1288,13 +1356,356 @@
 
     function restoreDefaultBill() {
       orderData = structuredClone(DEFAULT_ORDER_DATA);
+      currentOrderNumber = DEFAULT_ORDER_NUMBER;
       localStorage.removeItem(STORAGE_KEY_ORDER);
-      document.getElementById('jsonEditor').value = JSON.stringify(orderData, null, 2);
+      localStorage.removeItem(STORAGE_KEY_ORDER_NUM);
+      const editor = document.getElementById('jsonEditor');
+      if (editor) editor.value = JSON.stringify(orderData, null, 2);
+      const banner = document.getElementById('pdfStatusBanner');
+      if (banner) {
+        banner.className = 'mt-3 p-3 rounded-xl text-xs font-bold border bg-blue-50 border-blue-200 text-ikeaBlue';
+        banner.textContent = `Restored default Order #${DEFAULT_ORDER_NUMBER} (${orderData.length} sections).`;
+        banner.classList.remove('hidden');
+      }
       refreshAllViews();
-      showToast('Restored Order #235112486');
+      showToast(`Restored Order #${DEFAULT_ORDER_NUMBER}`);
+    }
+
+    // =========================================================================
+    // 10B. CLIENT-SIDE IKEA ORDER CONFIRMATION PDF PARSER (PDF.JS)
+    // =========================================================================
+    async function handlePdfUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const banner = document.getElementById('pdfStatusBanner');
+      const modeInput = document.querySelector('input[name="pdfImportMode"]:checked');
+      const mode = modeInput ? modeInput.value : 'replace';
+
+      banner.className = 'mt-3 p-3 rounded-xl text-xs font-bold border bg-blue-50 border-blue-200 text-ikeaBlue';
+      banner.textContent = `Reading "${file.name}"...`;
+      banner.classList.remove('hidden');
+
+      try {
+        if (!window.pdfjsLib) {
+          throw new Error('PDF.js library failed to load. Check internet connection.');
+        }
+
+        const arrayBuffer = await file.arrayBuffer();
+        const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+        // Reconstruct lines across all pages using Y-coordinate clustering and X-coordinate sorting
+        const allLines = [];
+        for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+          const page = await pdfDoc.getPage(pageNum);
+          const textContent = await page.getTextContent();
+          const lineBuckets = [];
+
+          textContent.items.forEach(item => {
+            const rawStr = (item.str || '').trim();
+            if (!rawStr) return;
+            const x = item.transform[4];
+            const y = item.transform[5];
+
+            // Group text spans sitting on the same horizontal row (within ~3.5pt vertical tolerance)
+            let bucket = lineBuckets.find(b => Math.abs(b.y - y) <= 3.5);
+            if (!bucket) {
+              bucket = { y, spans: [] };
+              lineBuckets.push(bucket);
+            }
+            bucket.spans.push({ x, str: rawStr });
+          });
+
+          // Sort rows top-to-bottom (higher Y first in PDF coordinates)
+          lineBuckets.sort((a, b) => b.y - a.y);
+
+          lineBuckets.forEach(bucket => {
+            // Sort spans left-to-right within the row
+            bucket.spans.sort((a, b) => a.x - b.x);
+            const joinedText = bucket.spans.map(s => s.str).join(' ').replace(/\s+/g, ' ').trim();
+            if (joinedText) {
+              allLines.push({
+                page: pageNum,
+                y: bucket.y,
+                spans: bucket.spans,
+                text: joinedText
+              });
+            }
+          });
+        }
+
+        const parsedResult = parseIkeaOrderLines(allLines);
+
+        if (!parsedResult.units || parsedResult.units.length === 0) {
+          throw new Error('Could not find any IKEA article codes (xxx.xxx.xx) in this PDF.');
+        }
+
+        const totalLineItems = parsedResult.units.reduce((sum, u) => sum + u.items.length, 0);
+
+        if (mode === 'merge') {
+          const offset = orderData.length;
+          parsedResult.units.forEach((u, idx) => {
+            u.unitId = `u_m_${Date.now()}_${offset + idx}`;
+            orderData.push(u);
+          });
+          if (parsedResult.orderNumber && currentOrderNumber && !currentOrderNumber.includes(parsedResult.orderNumber)) {
+            currentOrderNumber = `${currentOrderNumber} + ${parsedResult.orderNumber}`;
+          }
+        } else {
+          orderData = parsedResult.units;
+          if (parsedResult.orderNumber) {
+            currentOrderNumber = parsedResult.orderNumber;
+          }
+          progressMap = {};
+          saveProgress();
+        }
+
+        localStorage.setItem(STORAGE_KEY_ORDER, JSON.stringify(orderData));
+        localStorage.setItem(STORAGE_KEY_ORDER_NUM, currentOrderNumber);
+
+        const editor = document.getElementById('jsonEditor');
+        if (editor) editor.value = JSON.stringify(orderData, null, 2);
+
+        refreshAllViews();
+
+        const orderLabel = parsedResult.orderNumber ? `Order #${parsedResult.orderNumber}` : file.name;
+        const actionVerb = mode === 'merge' ? 'Merged' : 'Loaded';
+        const successMsg = `${actionVerb} ${orderLabel}: ${parsedResult.units.length} sections, ${totalLineItems} line items`;
+
+        banner.className = 'mt-3 p-3 rounded-xl text-xs font-bold border bg-emerald-50 border-emerald-400 text-emerald-900';
+        banner.textContent = `✓ ${successMsg}`;
+        showToast(successMsg);
+        playBeep(980, 0.14);
+      } catch (err) {
+        banner.className = 'mt-3 p-3 rounded-xl text-xs font-bold border bg-red-50 border-red-300 text-red-800';
+        banner.textContent = `PDF Import Error: ${err.message}`;
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function parseIkeaOrderLines(allLines) {
+      let extractedOrderNumber = '';
+      const units = [];
+      let currentUnit = null;
+      let inGoodsSummary = false;
+
+      // Known standalone category headers in IKEA kitchen/wardrobe order confirmations
+      const knownCategoryHeaders = [
+        /^Suspension rail$/i,
+        /^Legs\s*&\s*plinths$/i,
+        /^Cover panels$/i,
+        /^Knobs,\s*handles\s*&\s*door dampeners$/i,
+        /^Lighting accessories$/i,
+        /^Other products$/i,
+        /^Worktops?$/i,
+        /^Wall panels?$/i,
+        /^Appliances?$/i,
+        /^Sinks?\s*&\s*taps?$/i,
+        /^Interior fittings?$/i
+      ];
+
+      // Footer / noise lines to skip completely
+      const noisePatterns = [
+        /^Order number:/i,
+        /^Store\s+Creation date/i,
+        /^IKEA Sydney/i,
+        /^IKEA$/i,
+        /^Order Confirmation$/i,
+        /^Goods summary$/i,
+        /^Qty\s+Description\s+Art\s*Nr/i,
+        /^Total goods amount/i,
+        /^Miscellaneous$/i,
+        /^Order drawing$/i,
+        /^Use this code/i,
+        /^code:\s*[A-F0-9-]+/i,
+        /^Home Delivery/i,
+        /^Number of packages/i,
+        /^Weight\b/i,
+        /^Volume\b/i,
+        /^Payment Overview/i,
+        /^The currency for all amounts/i,
+        /^\d+\/\d+$/ // Page numbers like 1/6
+      ];
+
+      function ensureUnit(headerText) {
+        const cleanHeader = headerText.replace(/\s+/g, ' ').trim();
+        const unitObj = {
+          unitId: `u_pdf_${units.length + 1}_${cleanHeader.slice(0, 12).replace(/\W+/g, '_')}`,
+          unitHeader: cleanHeader,
+          items: []
+        };
+        units.push(unitObj);
+        currentUnit = unitObj;
+        return unitObj;
+      }
+
+      for (let i = 0; i < allLines.length; i++) {
+        const lineObj = allLines[i];
+        const line = lineObj.text;
+
+        // Capture Order number anywhere in the document
+        const orderMatch = line.match(/Order number:\s*([A-Z0-9-]+)/i);
+        if (orderMatch && !extractedOrderNumber) {
+          extractedOrderNumber = orderMatch[1].trim();
+        }
+
+        if (/^Goods summary$/i.test(line) || /^Qty\s+Description/i.test(line)) {
+          inGoodsSummary = true;
+          continue;
+        }
+
+        // Stop parsing goods once we reach the end-of-table totals/miscellaneous section
+        if (/^Total goods amount/i.test(line) || /^Miscellaneous$/i.test(line) || /^Payment Overview$/i.test(line)) {
+          if (inGoodsSummary) break;
+        }
+
+        if (!inGoodsSummary) continue;
+
+        // Skip repeating page headers & footers
+        if (noisePatterns.some(rx => rx.test(line))) {
+          continue;
+        }
+
+        // Skip pure subtotal lines (e.g., "444.00" or "1,214.00")
+        if (/^[\d,]+\.\d{2}$/.test(line)) {
+          continue;
+        }
+
+        // Check if this line contains one or more IKEA Article Numbers (xxx.xxx.xx)
+        const codeMatches = [...line.matchAll(/\b(\d{3}\.\d{3}\.\d{2})\b/g)];
+
+        if (codeMatches.length > 0) {
+          // Handle rare merged double-rows where two items sit side-by-side or wrapped on one Y-band
+          if (codeMatches.length === 1) {
+            const artCode = codeMatches[0][1];
+            const codeIdx = codeMatches[0].index;
+
+            let beforeCode = line.slice(0, codeIdx).trim();
+            const afterCode = line.slice(codeIdx + artCode.length).trim();
+
+            // Check if a unit header was merged onto the same line right before Qty (e.g., "20 ME 190 - Corner base cabinet... 1 ME N crnr base cb...")
+            const inlineHeaderMatch = beforeCode.match(/^(\d{1,3}\s+(?:ME|METOD|PAX|BESTÅ|VADHOLMA|ENHETY|KNOXHULT)\b.+?)\s+(\d{1,3})\s+(.+)$/i);
+            let qty = 1;
+            let desc = '';
+
+            if (inlineHeaderMatch) {
+              ensureUnit(inlineHeaderMatch[1]);
+              qty = parseInt(inlineHeaderMatch[2], 10) || 1;
+              desc = inlineHeaderMatch[3].trim();
+            } else {
+              const qtyMatch = beforeCode.match(/^(\d{1,3})\s+(.+)$/);
+              if (qtyMatch) {
+                qty = parseInt(qtyMatch[1], 10) || 1;
+                desc = qtyMatch[2].trim();
+              } else {
+                desc = beforeCode;
+              }
+            }
+
+            // Look for trailing description text if Art Nr appeared before Description on wrapped PDFs
+            const afterClean = afterCode.replace(/^([AB])\s+[\d,.]+\s+[\d,.]+.*$/, '').trim();
+            if (!desc && afterClean) {
+              desc = afterClean;
+            }
+
+            // Extract Service Code (A or B) after the article code
+            let service = 'B';
+            const svcMatch = afterCode.match(/\b([AB])\b/);
+            if (svcMatch) {
+              service = svcMatch[1];
+            }
+
+            if (!currentUnit) {
+              ensureUnit('General Items');
+            }
+
+            currentUnit.items.push({
+              code: artCode,
+              qty,
+              desc: desc || `IKEA Article ${artCode}`,
+              service
+            });
+          } else {
+            // Multiple article codes on the same horizontal Y band (split by each article code)
+            let cursor = 0;
+            codeMatches.forEach((m, idx) => {
+              const artCode = m[1];
+              const chunkBefore = line.slice(cursor, m.index).trim();
+              const nextCodeStart = idx + 1 < codeMatches.length ? codeMatches[idx + 1].index : line.length;
+              const chunkAfter = line.slice(m.index + artCode.length, nextCodeStart).trim();
+              cursor = nextCodeStart;
+
+              const qm = chunkBefore.match(/(\d{1,3})\s+(.+)$/);
+              const qty = qm ? (parseInt(qm[1], 10) || 1) : 1;
+              const desc = qm ? qm[2].trim() : (chunkBefore || `IKEA Article ${artCode}`);
+              const sm = chunkAfter.match(/\b([AB])\b/);
+              const service = sm ? sm[1] : 'B';
+
+              if (!currentUnit) {
+                ensureUnit('General Items');
+              }
+              currentUnit.items.push({ code: artCode, qty, desc, service });
+            });
+          }
+          continue;
+        }
+
+        // No article code on this line: check if it is a Unit / Cabinet Section Header
+        // Pattern A: Numbered unit header like "2 ME 473 - Base cb 2 fronts/2 high drawers" or "31 VADHOLMA 20X37X60..."
+        const numberedNamedUnit = line.match(/^(\d{1,3})\s+([A-ZÅÄÖ]{2,}[\w\s/().-]+)$/);
+        if (numberedNamedUnit && !/^[\d,.\s]+$/.test(line)) {
+          // Check if the very next line is a wrapped continuation of this cabinet title (no Qty + ArtNr)
+          let fullHeader = line;
+          if (i + 1 < allLines.length) {
+            const nextLine = allLines[i + 1].text;
+            const nextHasCode = /\b\d{3}\.\d{3}\.\d{2}\b/.test(nextLine);
+            const nextIsSubTotal = /^[\d,]+\.\d{2}$/.test(nextLine);
+            const nextIsNoise = noisePatterns.some(rx => rx.test(nextLine));
+            if (!nextHasCode && !nextIsSubTotal && !nextIsNoise && /^[a-z0-9(]/i.test(nextLine) && !/^\d{1,3}\s+[A-Z]{2,}/.test(nextLine)) {
+              fullHeader += ' ' + nextLine;
+              i++;
+            }
+          }
+          ensureUnit(fullHeader);
+          continue;
+        }
+
+        // Pattern B: Unnamed numbered cabinet unit in IKEA planner bills (e.g. "12", "13", "18", "21", "25")
+        // Sometimes merged with subtotal on same line like "13 744.00" or standalone "12"
+        const standaloneNumMatch = line.match(/^(\d{1,3})(?:\s+[\d,]+\.\d{2})?$/);
+        if (standaloneNumMatch) {
+          const unitNum = standaloneNumMatch[1];
+          // Peek at next line to get a helpful description from the first item inside that cabinet
+          let inferredLabel = unitNum;
+          if (i + 1 < allLines.length) {
+            const nextLine = allLines[i + 1].text;
+            const firstItemMatch = nextLine.match(/^\d{1,3}\s+(.+?)\s+\d{3}\.\d{3}\.\d{2}/);
+            if (firstItemMatch) {
+              inferredLabel = `${unitNum} (${firstItemMatch[1].trim()})`;
+            }
+          }
+          ensureUnit(inferredLabel);
+          continue;
+        }
+
+        // Pattern C: Named category sections (e.g. "Suspension rail", "Legs & plinths", "Cover panels", etc.)
+        if (knownCategoryHeaders.some(rx => rx.test(line))) {
+          ensureUnit(line);
+          continue;
+        }
+      }
+
+      // Filter out any empty header shells
+      const validUnits = units.filter(u => u.items && u.items.length > 0);
+      return {
+        orderNumber: extractedOrderNumber,
+        units: validUnits
+      };
     }
 
     function refreshAllViews() {
+      updateOrderMetadataUI();
       updateGlobalProgress();
       renderScanResults();
       renderUnitsView();
