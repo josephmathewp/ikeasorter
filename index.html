@@ -755,7 +755,8 @@
     // 3. AUDIO FEEDBACK (WEB AUDIO API) & TOASTS
     // =========================================================================
     let audioCtx = null;
-    function playBeep(freq = 780, duration = 0.12) {
+
+    function unlockAudio() {
       try {
         if (!audioCtx) {
           audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -763,11 +764,19 @@
         if (audioCtx.state === 'suspended') {
           audioCtx.resume();
         }
+      } catch (e) {
+        // Ignore if audio not supported
+      }
+    }
+
+    function playBeep(freq = 780, duration = 0.12) {
+      try {
+        unlockAudio();
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.28, audioCtx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
@@ -775,6 +784,36 @@
         osc.stop(audioCtx.currentTime + duration);
       } catch (e) {
         // Ignore if audio blocked before user interaction
+      }
+    }
+
+    // Loud, crisp two-tone retail scanner chime for successful barcode reads
+    function playScanSuccessBeep() {
+      try {
+        unlockAudio();
+        const now = audioCtx.currentTime;
+
+        const playTone = (freq, startOffset, dur) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + startOffset);
+          gain.gain.setValueAtTime(0.45, now + startOffset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + startOffset);
+          osc.stop(now + startOffset + dur);
+        };
+
+        playTone(1046.5, 0, 0.09);     // C6
+        playTone(1567.98, 0.09, 0.14); // G6
+
+        if (navigator.vibrate) {
+          navigator.vibrate(75);
+        }
+      } catch (e) {
+        playBeep(1046, 0.16);
       }
     }
 
@@ -883,6 +922,7 @@
     // 6. CAMERA BARCODE SCANNER (html5-qrcode)
     // =========================================================================
     async function toggleCamera() {
+      unlockAudio(); // Unlock mobile browser audio on direct button tap
       if (isCameraActive) {
         await stopCamera();
       } else {
@@ -917,7 +957,7 @@
 
             const extracted = extractArticleFromBarcode(decodedText);
             if (extracted) {
-              playBeep(1046, 0.14);
+              playScanSuccessBeep();
               handleSearchInput(extracted);
               showToast(`Scanned: ${formatIkeaCode(extracted)}`);
             }
