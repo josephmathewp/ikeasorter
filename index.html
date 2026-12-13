@@ -84,17 +84,20 @@
       </div>
 
       <!-- Compact Header Tabs -->
-      <nav class="flex items-center gap-1 bg-ikeaBlueDark/80 p-1 rounded-xl border border-blue-400/20">
-        <button onclick="switchTab('scan')" id="tab-scan" class="tab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all bg-ikeaYellow text-slate-900 shadow-sm">
+      <nav class="flex items-center gap-0.5 sm:gap-1 bg-ikeaBlueDark/80 p-1 rounded-xl border border-blue-400/20">
+        <button onclick="switchTab('scan')" id="tab-scan" class="tab-btn px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-extrabold transition-all bg-ikeaYellow text-slate-900 shadow-sm">
           Scan
         </button>
-        <button onclick="switchTab('units')" id="tab-units" class="tab-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-blue-100 hover:bg-white/10">
+        <button onclick="switchTab('units')" id="tab-units" class="tab-btn px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition-all text-blue-100 hover:bg-white/10">
           Cabinets
         </button>
-        <button onclick="switchTab('articles')" id="tab-articles" class="tab-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-blue-100 hover:bg-white/10">
+        <button onclick="switchTab('install')" id="tab-install" class="tab-btn px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition-all text-blue-100 hover:bg-white/10">
+          Installed
+        </button>
+        <button onclick="switchTab('articles')" id="tab-articles" class="tab-btn px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition-all text-blue-100 hover:bg-white/10">
           Codes
         </button>
-        <button onclick="switchTab('data')" id="tab-data" class="tab-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-blue-100 hover:bg-white/10">
+        <button onclick="switchTab('data')" id="tab-data" class="tab-btn px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition-all text-blue-100 hover:bg-white/10">
           Manage
         </button>
       </nav>
@@ -145,15 +148,10 @@
         </div>
       </div>
 
-      <!-- 2. MIDDLE SECTION: MATCHED CABINET PILES (IMMEDIATELY BELOW CAMERA) -->
-      <div id="scanResultsContainer" class="flex flex-col gap-2">
-        <!-- Populated dynamically by JS -->
-      </div>
-
-      <!-- 3. BOTTOM SECTION: FORMATTED INPUT & ERGONOMIC NUMERIC KEYPAD -->
-      <div class="bg-white rounded-xl p-2.5 shadow-sm border border-slate-200/90">
+      <!-- 2. MIDDLE SECTION: FORMATTED INPUT & ERGONOMIC NUMERIC KEYPAD (JUST BELOW CAMERA) -->
+      <div class="bg-white rounded-xl p-2 shadow-sm border border-slate-200/90">
         <!-- Formatted xxx.xxx.xx Display Bar -->
-        <div class="flex items-center gap-2 mb-2">
+        <div class="flex items-center gap-2 mb-1.5">
           <div class="relative flex-1 flex items-center">
             <input
               type="text"
@@ -164,7 +162,7 @@
               placeholder="xxx.xxx.xx"
               onclick="this.removeAttribute('readonly'); this.setAttribute('inputmode', 'numeric');"
               oninput="handleSearchInput(this.value)"
-              class="w-full text-xl sm:text-2xl font-black tracking-wider text-ikeaBlue bg-slate-50 border-2 border-slate-300 focus:border-ikeaBlue focus:bg-white rounded-lg pl-3 pr-9 py-1.5 outline-none transition-all placeholder:text-slate-300"
+              class="w-full text-lg sm:text-xl font-black tracking-wider text-ikeaBlue bg-slate-50 border-2 border-slate-300 focus:border-ikeaBlue focus:bg-white rounded-lg pl-3 pr-9 py-1 outline-none transition-all placeholder:text-slate-300"
             />
             <button
               id="clearInputBtn"
@@ -176,7 +174,7 @@
             </button>
           </div>
 
-          <button onclick="toggleKeypad()" id="keypadToggleBtn" title="Show/Hide Keypad" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-2 rounded-lg border border-slate-200 text-xs flex items-center gap-1 shrink-0">
+          <button onclick="toggleKeypad()" id="keypadToggleBtn" title="Show/Hide Keypad" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs flex items-center gap-1 shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
             </svg>
@@ -185,22 +183,27 @@
         </div>
 
         <!-- Compact Touch Numeric Keypad -->
-        <div id="numericKeypad" class="grid grid-cols-3 gap-1.5">
-          <button onclick="keypadPress('1')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">1</button>
-          <button onclick="keypadPress('2')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">2</button>
-          <button onclick="keypadPress('3')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">3</button>
-          <button onclick="keypadPress('4')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">4</button>
-          <button onclick="keypadPress('5')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">5</button>
-          <button onclick="keypadPress('6')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">6</button>
-          <button onclick="keypadPress('7')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">7</button>
-          <button onclick="keypadPress('8')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">8</button>
-          <button onclick="keypadPress('9')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">9</button>
-          <button onclick="clearSearch()" class="bg-red-50 hover:bg-red-100 active:bg-red-200 text-red-700 font-extrabold text-xs py-2.5 rounded-lg transition-colors select-none">CLEAR</button>
-          <button onclick="keypadPress('0')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-lg py-2.5 rounded-lg transition-colors select-none">0</button>
-          <button onclick="keypadBackspace()" class="bg-amber-50 hover:bg-amber-100 active:bg-amber-200 text-amber-800 font-extrabold text-base py-2.5 rounded-lg transition-colors flex items-center justify-center select-none" aria-label="Backspace">
+        <div id="numericKeypad" class="grid grid-cols-3 gap-1">
+          <button onclick="keypadPress('1')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-base py-2 rounded-lg transition-colors select-none">1</button>
+          <button onclick="keypadPress('2')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-base py-2 rounded-lg transition-colors select-none">2</button>
+          <button onclick="keypadPress('3')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-base py-2 rounded-lg transition-colors select-none">3</button>
+          <button onclick="keypadPress('4')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-base py-2 rounded-lg transition-colors select-none">4</button>
+          <button onclick="keypadPress('5')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-base py-2 rounded-lg transition-colors select-none">5</button>
+          <button onclick="keypadPress('6')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-base py-2 rounded-lg transition-colors select-none">6</button>
+          <button onclick="keypadPress('7')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-base py-2 rounded-lg transition-colors select-none">7</button>
+          <button onclick="keypadPress('8')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-base py-2 rounded-lg transition-colors select-none">8</button>
+          <button onclick="keypadPress('9')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-base py-2 rounded-lg transition-colors select-none">9</button>
+          <button onclick="clearSearch()" class="bg-red-50 hover:bg-red-100 active:bg-red-200 text-red-700 font-extrabold text-xs py-2 rounded-lg transition-colors select-none">CLEAR</button>
+          <button onclick="keypadPress('0')" class="kp-btn bg-slate-100 hover:bg-slate-200 active:bg-ikeaBlue active:text-white font-extrabold text-base py-2 rounded-lg transition-colors select-none">0</button>
+          <button onclick="keypadBackspace()" class="bg-amber-50 hover:bg-amber-100 active:bg-amber-200 text-amber-800 font-extrabold text-sm py-2 rounded-lg transition-colors flex items-center justify-center select-none" aria-label="Backspace">
             ⌫
           </button>
         </div>
+      </div>
+
+      <!-- 3. BOTTOM SECTION: MATCHED CABINET PILES -->
+      <div id="scanResultsContainer" class="flex flex-col gap-2">
+        <!-- Populated dynamically by JS -->
       </div>
 
     </section>
@@ -219,6 +222,40 @@
         </select>
       </div>
       <div id="unitsListContainer" class="flex flex-col gap-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 2B: INSTALLATION CHECKLIST ==================== -->
+    <section id="view-install" class="hidden flex-col gap-3">
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-extrabold text-base text-slate-800">Installation Checklist</h2>
+            <p class="text-xs text-slate-500">Tick off items as you assemble & install each cabinet</p>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5 text-right shrink-0">
+            <div class="text-[10px] font-bold text-emerald-700 uppercase">Installed</div>
+            <div id="installGlobalText" class="text-sm font-black text-emerald-800 leading-tight">0/159</div>
+          </div>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="installGlobalBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="flex gap-2">
+          <input
+            type="text"
+            id="installSearchInput"
+            oninput="renderInstallView()"
+            placeholder="Search cabinet (e.g. Base cabinet, 2 ME 473, sink)..."
+            class="flex-1 bg-slate-50 border border-slate-300 focus:border-ikeaBlue rounded-xl px-3 py-2 text-xs font-semibold outline-none"
+          />
+          <select id="installFilter" onchange="renderInstallView()" class="bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-700 outline-none shrink-0">
+            <option value="all">All Units</option>
+            <option value="pending">To Install</option>
+            <option value="installed">Installed ✓</option>
+          </select>
+        </div>
+      </div>
+      <div id="installListContainer" class="flex flex-col gap-2.5"></div>
     </section>
 
     <!-- ==================== TAB 3: ALL ARTICLE CODES ==================== -->
@@ -319,7 +356,7 @@
         </div>
         <!-- Inline Confirmation Box (No window.confirm used!) -->
         <div id="resetConfirmBox" class="hidden mt-3 p-3 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-red-800">Clear all sorted counts back to 0?</span>
+          <span class="text-xs font-bold text-red-800">Clear all sorted & installed counts back to 0?</span>
           <div class="flex gap-2">
             <button onclick="cancelReset()" class="bg-white text-slate-700 border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg">Cancel</button>
             <button onclick="confirmReset()" class="bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Yes, Reset</button>
@@ -658,10 +695,12 @@
     const STORAGE_KEY_ORDER = 'ikea_sorter_order_235112486_v1';
     const STORAGE_KEY_ORDER_NUM = 'ikea_sorter_order_num_v1';
     const STORAGE_KEY_PROGRESS = 'ikea_sorter_progress_235112486_v1';
+    const STORAGE_KEY_INSTALLED = 'ikea_sorter_installed_235112486_v1';
 
     let orderData = [];
     let currentOrderNumber = DEFAULT_ORDER_NUMBER;
     let progressMap = {}; // key: `${unitId}::${code}::${service}` -> number sorted
+    let installedMap = {}; // key: `${unitId}::${code}::${service}` -> number installed
     let currentSearchDigits = '';
     let html5QrcodeScanner = null;
     let isCameraActive = false;
@@ -688,6 +727,13 @@
         progressMap = savedProgress ? JSON.parse(savedProgress) : {};
       } catch (e) {
         progressMap = {};
+      }
+
+      try {
+        const savedInstalled = localStorage.getItem(STORAGE_KEY_INSTALLED);
+        installedMap = savedInstalled ? JSON.parse(savedInstalled) : {};
+      } catch (e) {
+        installedMap = {};
       }
     }
 
@@ -716,12 +762,61 @@
       updateGlobalProgress();
     }
 
+    function saveInstalled() {
+      try {
+        localStorage.setItem(STORAGE_KEY_INSTALLED, JSON.stringify(installedMap));
+      } catch (e) {
+        console.warn('Unable to save installed state', e);
+      }
+      updateGlobalProgress();
+    }
+
     function getItemKey(unitId, code, service) {
       return `${unitId}::${normalizeDigits(code)}::${service}`;
     }
 
     function getSortedCount(unitId, code, service) {
       return progressMap[getItemKey(unitId, code, service)] || 0;
+    }
+
+    function getInstalledCount(unitId, code, service) {
+      return installedMap[getItemKey(unitId, code, service)] || 0;
+    }
+
+    function toggleItemInstalled(unitId, code, service, maxQty) {
+      const key = getItemKey(unitId, code, service);
+      const current = installedMap[key] || 0;
+      const next = current >= maxQty ? 0 : maxQty;
+      installedMap[key] = next;
+      saveInstalled();
+      playBeep(next > 0 ? 960 : 440, 0.08);
+      showToast(next > 0 ? `✓ Marked Installed (${next}/${maxQty})` : 'Unmarked');
+      refreshAllViews();
+    }
+
+    function adjustInstalledCount(unitId, code, service, delta, maxQty) {
+      const key = getItemKey(unitId, code, service);
+      const current = installedMap[key] || 0;
+      const next = Math.max(0, Math.min(maxQty, current + delta));
+      installedMap[key] = next;
+      saveInstalled();
+      playBeep(delta > 0 ? 960 : 440, 0.08);
+      showToast(delta > 0 ? `Installed (${next}/${maxQty})` : `Updated (${next}/${maxQty})`);
+      refreshAllViews();
+    }
+
+    function toggleUnitInstalled(unitId) {
+      const unit = orderData.find(u => u.unitId === unitId);
+      if (!unit) return;
+      const allDone = unit.items.every(item => getInstalledCount(unit.unitId, item.code, item.service) >= item.qty);
+      unit.items.forEach(item => {
+        const key = getItemKey(unit.unitId, item.code, item.service);
+        installedMap[key] = allDone ? 0 : item.qty;
+      });
+      saveInstalled();
+      playBeep(allDone ? 440 : 1046, 0.1);
+      showToast(allDone ? 'Unit unmarked' : `✓ Entire unit marked installed!`);
+      refreshAllViews();
     }
 
     function adjustSortedCount(unitId, code, service, delta, maxQty) {
@@ -738,17 +833,28 @@
     function updateGlobalProgress() {
       let totalNeeded = 0;
       let totalSorted = 0;
+      let totalInstalled = 0;
       orderData.forEach(unit => {
         unit.items.forEach(item => {
           totalNeeded += item.qty;
           const sorted = Math.min(item.qty, getSortedCount(unit.unitId, item.code, item.service));
+          const installed = Math.min(item.qty, getInstalledCount(unit.unitId, item.code, item.service));
           totalSorted += sorted;
+          totalInstalled += installed;
         });
       });
 
       document.getElementById('globalProgressText').textContent = `${totalSorted}/${totalNeeded}`;
       const pct = totalNeeded > 0 ? Math.round((totalSorted / totalNeeded) * 100) : 0;
       document.getElementById('globalProgressBar').style.width = `${pct}%`;
+
+      const installTextEl = document.getElementById('installGlobalText');
+      const installBarEl = document.getElementById('installGlobalBar');
+      if (installTextEl) installTextEl.textContent = `${totalInstalled}/${totalNeeded}`;
+      if (installBarEl) {
+        const instPct = totalNeeded > 0 ? Math.round((totalInstalled / totalNeeded) * 100) : 0;
+        installBarEl.style.width = `${instPct}%`;
+      }
     }
 
     // =========================================================================
@@ -1251,6 +1357,154 @@
     }
 
     // =========================================================================
+    // 8B. RENDERING "INSTALLED" TAB (CABINET & ITEM INSTALLATION TRACKER)
+    // =========================================================================
+    let expandedInstallUnits = new Set(['u2', 'u3', 'u4']);
+
+    function toggleInstallUnitExpand(unitId) {
+      if (expandedInstallUnits.has(unitId)) {
+        expandedInstallUnits.delete(unitId);
+      } else {
+        expandedInstallUnits.add(unitId);
+      }
+      renderInstallView();
+    }
+
+    function renderInstallView() {
+      const container = document.getElementById('installListContainer');
+      if (!container) return;
+      const filter = document.getElementById('installFilter').value;
+      const term = (document.getElementById('installSearchInput').value || '').toLowerCase().trim();
+      let html = '';
+
+      orderData.forEach(unit => {
+        let unitNeeded = 0;
+        let unitInstalled = 0;
+        unit.items.forEach(item => {
+          unitNeeded += item.qty;
+          unitInstalled += Math.min(item.qty, getInstalledCount(unit.unitId, item.code, item.service));
+        });
+
+        const isUnitInstalled = unitInstalled >= unitNeeded && unitNeeded > 0;
+        if (filter === 'pending' && isUnitInstalled) return;
+        if (filter === 'installed' && !isUnitInstalled) return;
+
+        if (term) {
+          const matchHeader = unit.unitHeader.toLowerCase().includes(term);
+          const matchItems = unit.items.some(i =>
+            i.code.toLowerCase().includes(term) || i.desc.toLowerCase().includes(term)
+          );
+          if (!matchHeader && !matchItems) return;
+        }
+
+        const isOpen = expandedInstallUnits.has(unit.unitId);
+        const pct = unitNeeded > 0 ? Math.round((unitInstalled / unitNeeded) * 100) : 0;
+
+        html += `
+          <div class="bg-white rounded-2xl border ${isUnitInstalled ? 'border-emerald-500 bg-emerald-50/20' : 'border-slate-200'} shadow-sm overflow-hidden">
+            <div class="p-3 flex items-center gap-2.5">
+              <!-- Cabinet-Level Tick Checkbox -->
+              <button
+                onclick="toggleUnitInstalled('${unit.unitId}')"
+                title="Mark entire cabinet installed"
+                class="w-8 h-8 rounded-xl border-2 flex items-center justify-center shrink-0 transition-all active:scale-90 ${
+                  isUnitInstalled
+                    ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+                    : 'bg-white border-slate-300 hover:border-ikeaBlue text-transparent'
+                }"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                </svg>
+              </button>
+
+              <!-- Expandable Unit Header -->
+              <button onclick="toggleInstallUnitExpand('${unit.unitId}')" class="flex-1 min-w-0 text-left">
+                <div class="font-extrabold text-sm sm:text-base leading-snug ${isUnitInstalled ? 'line-through text-emerald-800' : 'text-slate-900'}">
+                  ${unit.unitHeader}
+                </div>
+                <div class="mt-1.5 flex items-center gap-2">
+                  <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full ${isUnitInstalled ? 'bg-emerald-500' : 'bg-ikeaBlue'} transition-all" style="width: ${pct}%"></div>
+                  </div>
+                  <span class="text-[11px] font-extrabold ${isUnitInstalled ? 'text-emerald-700' : 'text-slate-600'} shrink-0">
+                    ${unitInstalled}/${unitNeeded} installed
+                  </span>
+                </div>
+              </button>
+
+              <button onclick="toggleInstallUnitExpand('${unit.unitId}')" class="text-slate-400 font-bold text-base px-1.5 py-2 shrink-0">
+                ${isOpen ? '▲' : '▼'}
+              </button>
+            </div>
+        `;
+
+        if (isOpen) {
+          html += `<div class="border-t border-slate-100 bg-slate-50/90 p-2.5 flex flex-col gap-1.5">`;
+          unit.items.forEach(item => {
+            const installed = getInstalledCount(unit.unitId, item.code, item.service);
+            const sorted = getSortedCount(unit.unitId, item.code, item.service);
+            const done = installed >= item.qty;
+
+            html += `
+              <div class="bg-white rounded-xl p-2.5 border ${done ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200'} flex items-center justify-between gap-2.5">
+                <!-- Item Tick Checkbox -->
+                <button
+                  onclick="toggleItemInstalled('${unit.unitId}', '${item.code}', '${item.service}', ${item.qty})"
+                  class="w-7 h-7 rounded-lg border-2 flex items-center justify-center shrink-0 transition-all active:scale-90 ${
+                    done
+                      ? 'bg-emerald-600 border-emerald-600 text-white'
+                      : 'bg-slate-50 border-slate-300 hover:border-ikeaBlue text-transparent'
+                  }"
+                  aria-label="Toggle installed"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                  </svg>
+                </button>
+
+                <!-- Item Details -->
+                <div onclick="toggleItemInstalled('${unit.unitId}', '${item.code}', '${item.service}', ${item.qty})" class="cursor-pointer min-w-0 flex-1">
+                  <div class="text-xs font-extrabold ${done ? 'line-through text-emerald-900' : 'text-slate-800'} leading-snug">
+                    ${item.desc}
+                  </div>
+                  <div class="mt-1 flex items-center gap-1.5 flex-wrap">
+                    <span class="font-mono font-bold text-[11px] text-ikeaBlue bg-blue-50 px-1.5 py-0.5 rounded">
+                      ${item.code}
+                    </span>
+                    <span class="text-[11px] font-bold text-slate-600">
+                      Qty: ${item.qty}
+                    </span>
+                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${sorted >= item.qty ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-500'}">
+                      Sorted: ${sorted}/${item.qty}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Stepper Controls for Multi-Qty Items (e.g. 2 drawers, 2 doors) -->
+                ${item.qty > 1 ? `
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${installed > 0 ? `
+                      <button onclick="adjustInstalledCount('${unit.unitId}', '${item.code}', '${item.service}', -1, ${item.qty})" class="w-7 h-8 rounded-lg bg-slate-200 font-black text-slate-700 text-sm">−</button>
+                    ` : ''}
+                    <button onclick="adjustInstalledCount('${unit.unitId}', '${item.code}', '${item.service}', 1, ${item.qty})" ${done ? 'disabled' : ''} class="h-8 px-2 rounded-lg font-extrabold text-[11px] ${done ? 'bg-emerald-600 text-white' : 'bg-ikeaBlue text-white'}">
+                      ${installed}/${item.qty}
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          });
+          html += `</div>`;
+        }
+
+        html += `</div>`;
+      });
+
+      container.innerHTML = html || `<div class="text-center text-xs text-slate-500 py-8">No cabinets match your filter.</div>`;
+    }
+
+    // =========================================================================
     // 9. RENDERING "ALL ARTICLE CODES" TAB
     // =========================================================================
     function renderArticlesView() {
@@ -1315,7 +1569,7 @@
     // 10. TAB SWITCHING & DATA MANAGEMENT
     // =========================================================================
     function switchTab(tabName) {
-      ['scan', 'units', 'articles', 'data'].forEach(t => {
+      ['scan', 'units', 'install', 'articles', 'data'].forEach(t => {
         const viewEl = document.getElementById(`view-${t}`);
         const btnEl = document.getElementById(`tab-${t}`);
         if (t === tabName) {
@@ -1335,6 +1589,7 @@
         stopCamera();
       }
       if (tabName === 'units') renderUnitsView();
+      if (tabName === 'install') renderInstallView();
       if (tabName === 'articles') renderArticlesView();
       if (tabName === 'data') {
         document.getElementById('jsonEditor').value = JSON.stringify(orderData, null, 2);
@@ -1351,21 +1606,24 @@
 
     function confirmReset() {
       progressMap = {};
+      installedMap = {};
       saveProgress();
+      saveInstalled();
       cancelReset();
       refreshAllViews();
-      showToast('All sorting progress cleared');
+      showToast('All sorting & installed progress cleared');
     }
 
     function exportProgress() {
-      const lines = ['IKEA Order #235112486 Sorting Summary:'];
+      const lines = [`IKEA Order #${currentOrderNumber} Sorting & Installation Summary:`];
       orderData.forEach(unit => {
-        let uNeed = 0, uHave = 0;
+        let uNeed = 0, uHave = 0, uInst = 0;
         unit.items.forEach(i => {
           uNeed += i.qty;
           uHave += Math.min(i.qty, getSortedCount(unit.unitId, i.code, i.service));
+          uInst += Math.min(i.qty, getInstalledCount(unit.unitId, i.code, i.service));
         });
-        lines.push(`${uHave === uNeed ? '[DONE]' : `[${uHave}/${uNeed}]`} ${unit.unitHeader}`);
+        lines.push(`[Sorted ${uHave}/${uNeed} | Installed ${uInst}/${uNeed}] ${unit.unitHeader}`);
       });
 
       const ta = document.createElement('textarea');
@@ -1497,7 +1755,9 @@
             currentOrderNumber = parsedResult.orderNumber;
           }
           progressMap = {};
+          installedMap = {};
           saveProgress();
+          saveInstalled();
         }
 
         localStorage.setItem(STORAGE_KEY_ORDER, JSON.stringify(orderData));
@@ -1749,6 +2009,7 @@
       updateGlobalProgress();
       renderScanResults();
       renderUnitsView();
+      renderInstallView();
       renderArticlesView();
     }
 
